@@ -95,6 +95,8 @@ let appData = emptyData(),
     calMonth: null,
     calDay: null,
     histView: "calendar",
+    chartCid: null,
+    chartRange: 90,
     logDraft: null,
     labelId: null,
     siteView: "front",
@@ -3138,7 +3140,7 @@ function historyView() {
     ),
   );
   const t = htmlEl(
-    `<div class="seg" id="hv">\n    <button data-v="calendar" aria-pressed="${"calendar" === ui.histView}">Calendar</button>\n    <button data-v="list" aria-pressed="${"list" === ui.histView}">List</button>\n    <button data-v="batches" aria-pressed="${"batches" === ui.histView}">Finished batches</button></div>`,
+    `<div class="seg" id="hv">\n    <button data-v="calendar" aria-pressed="${"calendar" === ui.histView}">Calendar</button>\n    <button data-v="list" aria-pressed="${"list" === ui.histView}">List</button>\n    <button data-v="chart" aria-pressed="${"chart" === ui.histView}">Chart</button>\n    <button data-v="batches" aria-pressed="${"batches" === ui.histView}">Finished batches</button></div>`,
   );
   return (
     t.querySelectorAll("button").forEach((e) =>
@@ -3151,9 +3153,97 @@ function historyView() {
       ? e.appendChild(calendarView())
       : "list" === ui.histView
         ? (e.appendChild(histListBar()), e.appendChild(historyList()))
-        : e.appendChild(finishedTable()),
+        : "chart" === ui.histView
+          ? e.appendChild(doseChartView())
+          : e.appendChild(finishedTable()),
     e
   );
+}
+// b91: History > Chart. Bars of the amount taken each day for one compound, from the logged shots.
+function doseChartView() {
+  const comps = appData.compounds.filter((c) => appData.logs.some((g) => g.compoundId === c.id && "taken" === g.status)),
+    wrap = htmlEl('<div class="panel dchart"></div>');
+  if (!comps.length)
+    return (wrap.appendChild(htmlEl('<div class="empty"><b>Nothing logged yet</b>Log a shot and its chart will show here.</div>')), wrap);
+  (comps.some((c) => c.id === ui.chartCid) || (ui.chartCid = comps[0].id), [30, 90, 0].includes(ui.chartRange) || (ui.chartRange = 90));
+  const c = compoundById(ui.chartCid),
+    today = todayIso(),
+    taken = appData.logs.filter((g) => g.compoundId === c.id && "taken" === g.status);
+  let first = today;
+  for (const g of taken) g.date < first && (first = g.date);
+  const start = ui.chartRange ? addDays(today, 1 - ui.chartRange) : first,
+    days = Math.max(1, daysBetween(start, today) + 1),
+    sums = new Array(days).fill(0),
+    counts = new Array(days).fill(0);
+  let total = 0,
+    shots = 0;
+  for (const g of taken) {
+    const i = daysBetween(start, g.date);
+    if (i < 0 || i >= days) continue;
+    const v = toNum(g.doseMg);
+    ((sums[i] += v), counts[i]++, (total += v), shots++);
+  }
+  wrap.innerHTML = `<div class="spread" style="gap:10px;flex-wrap:wrap;margin-bottom:10px"><select id="dcSel" aria-label="Compound">${comps.map((x) => `<option value="${x.id}"${x.id === c.id ? " selected" : ""}>${esc(x.name)}</option>`).join("")}</select>
+    <div class="seg" id="dcRange">${[[30, "30 days"], [90, "90 days"], [0, "All"]].map(([v, l]) => `<button data-r="${v}" aria-pressed="${v === ui.chartRange}">${l}</button>`).join("")}</div></div>
+    <div class="mono" style="margin-bottom:8px"><b>${esc(fmtAmount(total, c))}</b> <span class="muted tiny">total over ${shots} shot${1 === shots ? "" : "s"}, ${esc(shortDateYear(start))} to ${esc(shortDateYear(today))}</span></div>
+    <div class="dchart-host" style="position:relative;height:260px"></div>`;
+  (wrap.querySelector("#dcSel").addEventListener("change", (ev) => {
+    ((ui.chartCid = ev.target.value), redrawPage());
+  }),
+    wrap.querySelectorAll("#dcRange button").forEach((b) =>
+      b.addEventListener("click", () => {
+        ((ui.chartRange = +b.dataset.r), redrawPage());
+      }),
+    ));
+  const host = wrap.querySelector(".dchart-host"),
+    draw = () => {
+      if (!host.isConnected) return window.removeEventListener("resize", draw);
+      drawDoseBars(host, start, sums, counts, c);
+    };
+  return (window.addEventListener("resize", draw), requestAnimationFrame(draw), wrap);
+}
+function drawDoseBars(host, start, sums, counts, c) {
+  const W = Math.max(280, Math.floor(host.getBoundingClientRect().width)),
+    H = 260,
+    m = { l: 54, r: 12, t: 12, b: 34 },
+    n = sums.length,
+    top = Math.max(...sums, 1e-9),
+    ticks = niceTicks(0, top, 4),
+    hi = Math.max(top, ticks[ticks.length - 1]),
+    pw = W - m.l - m.r,
+    slot = pw / n,
+    bw = Math.max(1, Math.min(28, slot * 0.8)),
+    Y = (v) => m.t + (1 - v / hi) * (H - m.t - m.b),
+    base = H - m.b;
+  let g = "";
+  for (const t of ticks)
+    g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--rule-soft)"/><text x="${m.l - 8}" y="${Y(t) + 4}" text-anchor="end" font-size="11" font-family="ui-monospace,monospace" fill="var(--ink-3)">${esc(fmtAmount(t, c))}</text>`;
+  const nx = Math.max(2, Math.min(7, Math.floor(pw / 90)));
+  for (let k = 0; k < nx; k++) {
+    const f = k / (nx - 1),
+      i = Math.round(f * (n - 1)),
+      x = m.l + (i + 0.5) * slot;
+    g += `<text x="${x}" y="${base + 20}" text-anchor="${0 === k ? "start" : k === nx - 1 ? "end" : "middle"}" font-size="11" font-family="ui-monospace,monospace" fill="var(--ink-3)">${esc(shortDate(addDays(start, i)))}</text>`;
+  }
+  let bars = "";
+  sums.forEach((v, i) => {
+    v > 0 && (bars += `<rect x="${roundTo(m.l + (i + 0.5) * slot - bw / 2, 1)}" y="${roundTo(Y(v), 1)}" width="${roundTo(bw, 1)}" height="${roundTo(base - Y(v), 1)}" rx="1.5" fill="${c.color}"/>`);
+  });
+  host.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(c.name)} amount taken per day">${g}<line x1="${m.l}" x2="${W - m.r}" y1="${base}" y2="${base}" stroke="var(--ink-3)"/>${bars}</svg><div class="chart-tip" hidden></div>`;
+  const tip = host.querySelector(".chart-tip"),
+    off = () => {
+      tip.hidden = !0;
+    };
+  (host.addEventListener("pointermove", (ev) => {
+    const r = host.getBoundingClientRect(),
+      i = Math.floor((ev.clientX - r.left - m.l) / slot);
+    if (i < 0 || i >= n) return off();
+    const date = addDays(start, i);
+    tip.innerHTML = sums[i] > 0 ? `<b>${esc(fmtAmount(sums[i], c))}</b><span>${esc(fullDate(date))}${counts[i] > 1 ? ` · ${counts[i]} shots` : ""}</span>` : `<b>—</b><span>${esc(fullDate(date))} · nothing taken</span>`;
+    placeTip(tip, r, m.l + (i + 0.5) * slot, sums[i] > 0 ? Y(sums[i]) : base);
+  }),
+    host.addEventListener("pointerleave", off),
+    host.addEventListener("pointercancel", off));
 }
 function calendarView() {
   const e = ui.calMonth
