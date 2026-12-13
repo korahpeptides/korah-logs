@@ -5,9 +5,11 @@ The peptide tracker (personal build "rpt" at rickspeptidetracker.rdguindon.worke
 ## How it works
 
 - **`src/`** is the readable code. It is the only thing anyone edits.
-  - `src/page.html` is the page shell. `<!-- @css:NAME -->` and `<!-- @js:NAME -->` mark where `src/css/NAME.css` and `src/js/NAME.js` go.
-  - `src/js/app.js` is the main app. It was recovered from the scrambled b67 file; since b81 every top-level name is readable (map of old to new names below, for reading old notes and commits).
-  - `src/js/labs.js` is the Labs tab and `src/js/insights.js` is the Insights tab. Both have readable names.
+  - `src/page.html` is the page shell. `<!-- @css:NAME -->` and `<!-- @js:NAME -->` mark where `src/css/NAME.css` and the NAME script go. A script is either `src/js/NAME.js` or, if the folder `src/js/NAME/` exists, every `.js` file in it joined in file-name order.
+  - `src/js/app/` is the main app, `src/js/labs/` the Labs tab, `src/js/insights/` the Insights tab, `src/js/snapshots.js` the daily copies. The app was recovered from the scrambled b67 file; since b81 every top-level name is readable (map of old to new names below, for reading old notes and commits).
+  - **Small pieces (b93).** app, labs and insights used to be single files of 60–320 KB. Some AI tools can only save small files and once replaced all of app.js with a one-line placeholder (b92). They are now split into numbered pieces of about 20 KB or less, cut only between top-level functions; joined in order they are exactly the old files, and the build output is byte-for-byte the same. Two pieces are larger because they are one block each: `app/09-protocolForm.js` (35 KB, the protocol form) and `app/05-bodyMapPicture.js` (27 KB, mostly the body-map picture data, which nobody needs to edit).
+  - **Editing with an AI tool:** change only the piece you need, and save the whole piece back. Never save a file you could not read in full. Don't rename or renumber pieces; to add code, add it to an existing piece or add a new piece with a number that puts it in the right place.
+- **Safety lock (b93).** `build.mjs` checks the code before building, against `tools/code-guard.json`, and stops if a piece is missing, nearly empty or much smaller than before, holds placeholder text an AI writes instead of code (`RESTORE_IN_PROGRESS`, `// ...`, `rest of file`), if any top-level function has disappeared, or if the code no longer parses. Cloudflare runs the build before every deploy, so a stopped build publishes nothing and the working version stays live. The reason is shown in Cloudflare under Workers & Pages → the Worker → Deployments → the failed build's log. Deleting or renaming functions, or removing a lot of code, on purpose: update `tools/code-guard.json` in the same change (its `_how` line explains each part).
 - **`build.mjs`** makes `dist/personal/index.html` and `dist/community/index.html`. It scrambles the code and keeps the `/*! © Korah Peptides */` notices. It also bundles third-party libraries marked `<!-- @lib:NAME -->` (the label QR library, from `node_modules`) and writes `sw.js` next to each page from `src/sw.js`.
 - **`src/sw.js`** is the offline copy (b77). The page is fetched fresh whenever there is a connection and kept in a cache; with no connection (or no answer in 6 s) the cached copy opens. Firebase code and fonts are cached on first load. Sync, Insights and analytics are not touched.
 - **One source, two builds.** `COMMUNITY` is `false` in the personal build and `true` in the community build. Code behind the other value is dropped. In `page.html`, `<!-- @personal -->…<!-- @end -->` appears only in the personal file and `<!-- @community -->…<!-- @end -->` only in the community file.
@@ -71,7 +73,7 @@ npm test        # builds both files, runs tools/test.py on both (headless) and t
 23. Skipped doses (b86): a log `status` can be `"taken"`, `"missed"` or `"skipped"` (left out on purpose, from the Skip button on Today or Skipped in the calendar). Skipped doses use no stock, are left out of adherence and Insights missed-dose flags, and show grey/dashed. Anything new that counts missed doses must leave skipped ones out.
 8. Sync switches on only at `my.korahpeptides.com` or a `rickspeptidetracker.*` address (`OWN_SYNC_SITE`). The community build has its own shared Firebase (`COMMUNITY_FIREBASE`, `SHARED_SYNC`).
 
-## Main names in `src/js/app.js`
+## Main names in the app (`src/js/app/`)
 
 | Name | What it is |
 |---|---|
