@@ -1,5 +1,5 @@
 {
-  "build": 93,
+  "build": 94,
   "date": "2026-12-13",
-  "note": "Code split into small pieces and a safety lock that stops a damaged file from going live. No change to how the app works."
+  "note": "Today page heading and nav label: Today (reversed trial of TODAY)"
 }

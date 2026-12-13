@@ -47,7 +47,7 @@ const ICONS = {
 function navTabs() {
   const e = [
     ["instructions", "Instructions", ICONS.help],
-    ["today", "TODAY", ICONS.today],
+    ["today", "Today", ICONS.today],
     ["protocols", "Protocols", ICONS.proto],
     ["stock", "Stock", ICONS.stock],
     ["history", "History", ICONS.hist],
@@ -107,7 +107,7 @@ function todayView() {
   if (
     (a.appendChild(
       htmlEl(
-        `<div class="head"><div>\n    <h1>TODAY${esc(s)}</h1>\n    <p>${n.length ? `${n.length} shot${n.length > 1 ? "s" : ""} due.` : t.length ? "Everything due today is logged." : "Nothing scheduled today."}</p></div>\n    <div class="row">${appData.protocols.length ? '<button class="btn" data-go="log">Log a shot</button>' : ""}</div></div>`,
+        `<div class="head"><div>\n    <h1>Today${esc(s)}</h1>\n    <p>${n.length ? `${n.length} shot${n.length > 1 ? "s" : ""} due.` : t.length ? "Everything due today is logged." : "Nothing scheduled today."}</p></div>\n    <div class="row">${appData.protocols.length ? '<button class="btn" data-go="log">Log a shot</button>' : ""}</div></div>`,
       ),
     ),
     !appData.protocols.length)
