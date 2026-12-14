@@ -34,8 +34,7 @@ function protocolForm(e) {
   const n = DR ? DR.name : (t.compoundId && (compoundById(t.compoundId) || {}).name) || "";
   openForm(
     e ? "Edit protocol" : "New protocol",
-    `${DR ? `<div class="note warn" style="margin:0 0 14px;align-items:center;flex-wrap:wrap"><span>↺</span><span style="flex:1;min-width:160px">Picked up where you left off (${esc(timeAgo(DR.at))}).</span><button type="button" class="btn ghost sm" id="p-discard">Start over</button></div>` : ""}\n    <datalist id="lib">${COMPOUND_LIST.map((e) => `<option value="${esc(e[0])}">`).join("")}</datalist>\n    <div class="field"><label for="p-name">Compound</label>\n      <input id="p-name" list="lib" value="${esc(n)}" placeholder="Start typing — the list has common ones">\n      <span class="hint">Anything not on the list is added as your own.</span></div>\n    <fieldset><legend>Dose</legend><div class="fgrid3">\n      <div class="field"><label for="p-dose" id="p-dlab">${t.split ? "Amount per shot" : "Amount"}</label><input id="p-dose" type="number" step="any" min="0" value="${esc(t.dose)}">\n        <span class="hint" id="p-dosenote" hidden></span><span class="hint" id="p-daily"></span></div>\n      <div class="field"><label for="p-unit">Measured in</label><select id="p-unit">\n        <option value="mcg"${"mcg" === t.unit ? " selected" : ""}>mcg</option><option value="mg"${"mg" === t.unit ? " selected" : ""}>mg</option>\n        <option value="iu"${"iu" === t.unit ? " selected" : ""}>IU</option></select></div>\n      <div class="field"><label>Doses per day</label><div class="seg" id="p-split"><button type="button" data-split="0" aria-pressed="${!t.split}">Once</button><button type="button" data-split="1" aria-pressed="${!!t.split}">Split AM + PM</button></div>\n        <span class="hint">Split gives you a morning and an evening shot, each this amount.</span></div>\n      <div class="field"><label for="p-time" id="p-tlab">${t.split ? "AM time" : "Time of day"}</label><input id="p-time" type="time" value="${esc(t.time || "")}">\n        <span class="hint" id="p-thint">${t.split ? "Optional — leave blank and Today just says AM." : "Optional — orders your Today list."}</span></div>\n      <div class="field" id="p-t2" style="${t.split ? "" : "display:none"}"><label for="p-time2">PM time</label><input id="p-time2" type="time" value="${esc(t.time2 || "")}">\n        <span class="hint">Optional — leave blank and Today just says PM.</span></div>\n      <div class="field" id="p-sf" style="${t.split ? "" : "display:none"}"><label for="p-splitfrom">AM + PM starts on</label><input id="p-splitfrom" type="date" value="${esc(t.splitFrom || "")}">\n        <span class="hint">Days before this count as one dose a day, so they don't show a missed PM dose. Leave blank if it was AM + PM from the start.</span></div>\n      <div class="field"><label for="p-route">Route</label><select id="p-route">\n        ${
-["SubQ", "IM", "Oral", "Nasal", "Topical"].map((e) => `<option${t.route === e ? " selected" : ""}>${e}</option>`).join("")}</select></div>\n    </div></fieldset>\n    <div class="togrow" style="border-top:0;padding-top:0;margin-bottom:6px">\n      <div><b>Blend</b><span>Several peptides in one vial</span></div>\n      <label class="switch"><input type="checkbox" id="p-blend" ${t.blend ? "checked" : ""}><i></i></label></div>\n    <div id="p-blendbox" style="margin-bottom:14px" ${t.blend ? "" : "hidden"}></div>\n    <div class="togrow" style="margin-bottom:6px"><div><b>Pre-filled pen</b><span>Comes ready to inject, nothing to mix or draw (Mounjaro, Ozempic and the like)</span></div>\n      <label class="switch"><input type="checkbox" id="p-pen" ${t.pen ? "checked" : ""}><i></i></label></div>\n    <fieldset id="p-mixfs" ${t.pen ? "hidden" : ""}><legend>Vial mix</legend>\n      <div class="field"><label for="p-water">Bac water added to the vial (mL)</label>\n        <input id="p-water" type="number" step="any" min="0" placeholder="e.g. 2">\n        <span class="hint" id="p-waterhint"></span>\n        <span class="tiny mono muted" id="p-waterprev" style="display:block;margin-top:4px"></span></div>\n    </fieldset>\n    <div class="field" id="p-batchwrap"><label for="p-batch">Draw from this vial</label>\n      <select id="p-batch"><option value="">Current open vial</option></select>\n      <span class="hint" id="p-batchhint">Pins this protocol to one batch. Units and new logs use that vial's strength and water. Leave on Current to keep the old behaviour.</span></div>\n    <fieldset><legend>Schedule</legend>\n      <div class="field"><label for="p-sched">Pattern</label><select id="p-sched">\n        <option value="daily"${"daily" === t.sched ? " selected" : ""}>Every day</option>\n        <option value="weekdays"${"weekdays" === t.sched ? " selected" : ""}>Certain days of the week</option>\n        <option value="interval"${"interval" === t.sched ? " selected" : ""}>Every N days</option>\n        <option value="cycle"${"cycle" === t.sched ? " selected" : ""}>Days on, days off</option></select></div>\n      <div id="p-extra"></div>\n${e ? `<div class="field"><label for="p-schedfrom">Pattern in use since</label><input id="p-schedfrom" type="date" value="${esc(t.schedFrom || "")}">\n        <span class="hint">Change the days or pattern and this moves to today, so earlier days keep the pattern you had then and don't show missed doses. Leave blank if the pattern hasn't changed since the start.</span></div>` : ""}\n      <div class="fgrid">\n        <div class="field"><label for="p-start">Starts</label><input id="p-start" type="date" value="${esc(t.startDate)}"></div>\n        <div class="field"><label for="p-weeks">Length in weeks</label><input id="p-weeks" type="number" min="0" step="1" value="${esc(t.weeks)}" placeholder="Leave blank for open ended"></div>\n      </div></fieldset>\n    <div class="togrow" style="border-top:0">\n      <div><b>Phases</b><span>Change the dose or the schedule partway through: titration, or daily then a few times a week</span></div>\n      <label class="switch"><input type="checkbox" id="p-esc" ${t.escalate ? "checked" : ""}><i></i></label></div>\n    <div id="p-escbox" ${t.escalate ? "" : "hidden"}></div>\n    <div class="togrow">\n      <div><b>On/off cycling</b><span>Run for a spell, then rest</span></div>\n      <label class="switch"><input type="checkbox" id="p-cyc" ${t.cycling ? "checked" : ""}><i></i></label></div>\n    <div id="p-cycbox" ${t.cycling ? "" : "hidden"}></div>\n    <div class="prev" id="p-preview"></div>\n    <div class="field" style="margin-top:12px"><label for="p-active">Status</label><select id="p-active">\n      <option value="1"${t.active ? " selected" : ""}>Running</option><option value="0"${t.active ? "" : " selected"}>Paused</option></select></div>\n    <div class="field"><label for="p-notes">Notes</label><textarea id="p-notes">${esc(t.notes)}</textarea></div>\n    <p id="p-prev" class="tiny mono muted"></p>`,
+    `${DR ? `<div class="note warn" style="margin:0 0 14px;align-items:center;flex-wrap:wrap"><span>↺</span><span style="flex:1;min-width:160px">Picked up where you left off (${esc(timeAgo(DR.at))}).</span><button type="button" class="btn ghost sm" id="p-discard">Start over</button></div>` : ""}\n    <datalist id="lib">${COMPOUND_LIST.map((e) => `<option value="${esc(e[0])}">`).join("")}</datalist>\n    <div class="field"><label for="p-name">Compound</label>\n      <input id="p-name" list="lib" value="${esc(n)}" placeholder="Start typing — the list has common ones">\n      <span class="hint">Anything not on the list is added as your own.</span></div>\n    <fieldset><legend>Dose</legend><div class="fgrid3">\n      <div class="field"><label for="p-dose" id="p-dlab">${t.split ? "Amount per shot" : "Amount"}</label><input id="p-dose" type="number" step="any" min="0" value="${esc(t.dose)}">\n        <span class="hint" id="p-dosenote" hidden></span><span class="hint" id="p-daily"></span></div>\n      <div class="field"><label for="p-unit">Measured in</label><select id="p-unit">\n        <option value="mcg"${"mcg" === t.unit ? " selected" : ""}>mcg</option><option value="mg"${"mg" === t.unit ? " selected" : ""}>mg</option>\n        <option value="iu"${"iu" === t.unit ? " selected" : ""}>IU</option></select></div>\n      <div class="field"><label>Doses per day</label><div class="seg" id="p-split"><button type="button" data-split="0" aria-pressed="${!t.split}">Once</button><button type="button" data-split="1" aria-pressed="${!!t.split}">Split AM + PM</button></div>\n        <span class="hint">Split gives you a morning and an evening shot, each this amount.</span></div>\n      <div class="field"><label for="p-time" id="p-tlab">${t.split ? "AM time" : "Time of day"}</label><input id="p-time" type="time" value="${esc(t.time || "")}">\n        <span class="hint" id="p-thint">${t.split ? "Optional — leave blank and Today just says AM." : "Optional — orders your Today list."}</span></div>\n      <div class="field" id="p-t2" style="${t.split ? "" : "display:none"}"><label for="p-time2">PM time</label><input id="p-time2" type="time" value="${esc(t.time2 || "")}">\n        <span class="hint">Optional — leave blank and Today just says PM.</span></div>\n      <div class="field" id="p-sf" style="${t.split ? "" : "display:none"}"><label for="p-splitfrom">AM + PM starts on</label><input id="p-splitfrom" type="date" value="${esc(t.splitFrom || "")}">\n        <span class="hint">Days before this count as one dose a day, so they don't show a missed PM dose. Leave blank if it was AM + PM from the start.</span></div>\n      <div class="field"><label for="p-route">Route</label><select id="p-route">\n        ${["SubQ", "IM", "Oral", "Nasal", "Topical"].map((e) => `<option${t.route === e ? " selected" : ""}>${e}</option>`).join("")}</select></div>\n    </div></fieldset>\n    <div class="togrow" style="border-top:0;padding-top:0;margin-bottom:6px">\n      <div><b>Blend</b><span>Several peptides in one vial</span></div>\n      <label class="switch"><input type="checkbox" id="p-blend" ${t.blend ? "checked" : ""}><i></i></label></div>\n    <div id="p-blendbox" style="margin-bottom:14px" ${t.blend ? "" : "hidden"}></div>\n    <div class="togrow" style="margin-bottom:6px"><div><b>Pre-filled pen</b><span>Comes ready to inject, nothing to mix or draw (Mounjaro, Ozempic and the like)</span></div>\n      <label class="switch"><input type="checkbox" id="p-pen" ${t.pen ? "checked" : ""}><i></i></label></div>\n    <fieldset id="p-mixfs" ${t.pen ? "hidden" : ""}><legend>Vial mix</legend>\n      <div class="field"><label for="p-water">Bac water added to the vial (mL)</label>\n        <input id="p-water" type="number" step="any" min="0" placeholder="e.g. 2">\n        <span class="hint" id="p-waterhint"></span>\n        <span class="tiny mono muted" id="p-waterprev" style="display:block;margin-top:4px"></span></div>\n    </fieldset>\n    <fieldset><legend>Schedule</legend>\n      <div class="field"><label for="p-sched">Pattern</label><select id="p-sched">\n        <option value="daily"${"daily" === t.sched ? " selected" : ""}>Every day</option>\n        <option value="weekdays"${"weekdays" === t.sched ? " selected" : ""}>Certain days of the week</option>\n        <option value="interval"${"interval" === t.sched ? " selected" : ""}>Every N days</option>\n        <option value="cycle"${"cycle" === t.sched ? " selected" : ""}>Days on, days off</option></select></div>\n      <div id="p-extra"></div>\n${e ? `<div class="field"><label for="p-schedfrom">Pattern in use since</label><input id="p-schedfrom" type="date" value="${esc(t.schedFrom || "")}">\n        <span class="hint">Change the days or pattern and this moves to today, so earlier days keep the pattern you had then and don't show missed doses. Leave blank if the pattern hasn't changed since the start.</span></div>` : ""}\n      <div class="fgrid">\n        <div class="field"><label for="p-start">Starts</label><input id="p-start" type="date" value="${esc(t.startDate)}"></div>\n        <div class="field"><label for="p-weeks">Length in weeks</label><input id="p-weeks" type="number" min="0" step="1" value="${esc(t.weeks)}" placeholder="Leave blank for open ended"></div>\n      </div></fieldset>\n    <div class="togrow" style="border-top:0">\n      <div><b>Phases</b><span>Change the dose or the schedule partway through: titration, or daily then a few times a week</span></div>\n      <label class="switch"><input type="checkbox" id="p-esc" ${t.escalate ? "checked" : ""}><i></i></label></div>\n    <div id="p-escbox" ${t.escalate ? "" : "hidden"}></div>\n    <div class="togrow">\n      <div><b>On/off cycling</b><span>Run for a spell, then rest</span></div>\n      <label class="switch"><input type="checkbox" id="p-cyc" ${t.cycling ? "checked" : ""}><i></i></label></div>\n    <div id="p-cycbox" ${t.cycling ? "" : "hidden"}></div>\n    <div class="prev" id="p-preview"></div>\n    <div class="field" style="margin-top:12px"><label for="p-active">Status</label><select id="p-active">\n      <option value="1"${t.active ? " selected" : ""}>Running</option><option value="0"${t.active ? "" : " selected"}>Paused</option></select></div>\n    <div class="field"><label for="p-notes">Notes</label><textarea id="p-notes">${esc(t.notes)}</textarea></div>\n    <p id="p-prev" class="tiny mono muted"></p>`,
     `${e ? '<button class="btn danger" id="p-del">Delete</button>' : ""}\n     <button class="btn ghost" data-close>Cancel</button><button class="btn" id="p-save">${e ? "Save changes" : "Add protocol"}</button>`,
   );
   const a = qs("#modal");
@@ -67,7 +66,6 @@ function protocolForm(e) {
         (t.weeks = a.querySelector("#p-weeks").value),
         (t.active = "1" === a.querySelector("#p-active").value),
         (t.notes = a.querySelector("#p-notes").value),
-        (t.batchId = (a.querySelector("#p-batch") || {}).value || ""),
         (t.escalate = a.querySelector("#p-esc").checked),
         (t.cycling = a.querySelector("#p-cyc").checked),
         a.querySelectorAll("#p-escbox .phrow").forEach((e, n) => {
@@ -211,18 +209,90 @@ function protocolForm(e) {
       ((e.hidden = !t.escalate),
         t.escalate
           ? (t.phases.length || (t.phases = c(2)),
-            (e.innerHTML = `<div class="phhead"><span></span><span>Dose</span><span>Measured in</span><span>For</span><span></span></div><div id="p-phases"></div>\n      <div class="spread" style="padding:9px 0 0"><button type="button" class="btn ghost sm" id="p-addph">+ Add phase</button><span class="tiny muted" id="p-phsum"></span></div>\n      <div class="note"><span>ⓘ</span><span id="p-escnote"></span></div>`),
-            h(),
+            (e.innerHTML =
+              '<div class="tmpls">\n        <button type="button" class="tmpl" data-esc="2"><b>2-phase ramp</b><span>Half, then full</span></button>\n        <button type="button" class="tmpl" data-esc="3"><b>3-phase ramp</b><span>Third, two thirds, full</span></button>\n        <button type="button" class="tmpl" data-esc="4"><b>4-phase ramp</b><span>Four even steps</span></button>\n        <button type="button" class="tmpl" data-esc="ld"><b>Daily, then 3× a week</b><span>5 weeks daily, then Mon · Wed · Fri</span></button>\n        <button type="button" class="tmpl" data-esc="date"><b>Change on a date</b><span>One dose and schedule up to a date, another from it</span></button>\n      </div>\n      <div class="row" id="p-chg" hidden style="margin:0 0 10px"><label for="p-chgdate" class="tiny muted">New dose or schedule starts on</label><input id="p-chgdate" type="date" style="width:auto"><button type="button" class="btn sm" id="p-chgok">Set up</button></div>\n      <div class="phhead"><span></span><span>Dose</span><span></span><span>Duration</span><span></span></div>\n      <div id="p-phases"></div>\n      <div class="spread" style="padding:9px 0 0">\n        <button type="button" class="btn ghost sm" id="p-addph">+ Add phase</button>\n        <span class="tiny muted" id="p-phsum"></span></div>\n      <div class="note"><span>ⓘ</span><span id="p-escnote"></span></div>'),
+            e.querySelector("#p-chgok").addEventListener("click", () => {
+              // Phase 1: the dose and schedule as they are now, up to the day before the change.
+              // Phase 2: a copy to edit, running from the change date on. Lengths count from the start date.
+              o();
+              const D = e.querySelector("#p-chgdate").value,
+                S0 = t.startDate || todayIso();
+              if (!D || D <= S0) return void toast("Pick a date after the protocol's start date.");
+              if (t.cycling) return void toast("Turn off On/off cycling first: rest days would shift the change date.");
+              const cur = {
+                dose: toNum(t.dose),
+                unit: t.unit,
+                ps: ["daily", "weekdays", "interval"].includes(t.sched) ? t.sched : "",
+                pdays: (t.days || []).slice(),
+                pint: t.intervalDays,
+              };
+              ((t.phases = [
+                Object.assign({}, cur, { dur: daysBetween(S0, D), durUnit: "days" }),
+                Object.assign({}, cur, { pdays: cur.pdays.slice(), dur: 0, durUnit: "weeks" }),
+              ]),
+                (e.querySelector("#p-chg").hidden = !0),
+                h(),
+                y(),
+                toast("Set. Row 1 runs to " + fullDate(addDays(D, -1)) + ". Change row 2 to the new dose and schedule."));
+            }),
+            e.querySelectorAll(".tmpl").forEach((e) =>
+              e.addEventListener("click", () => {
+                if ("date" === e.dataset.esc) {
+                  const R = a.querySelector("#p-chg");
+                  return ((R.hidden = !1), void a.querySelector("#p-chgdate").focus());
+                }
+                (o(),
+                  (t.phases =
+                    "ld" === e.dataset.esc
+                      ? [
+                          { dose: toNum(t.dose), unit: t.unit, dur: 5, durUnit: "weeks", ps: "daily" },
+                          {
+                            dose: toNum(t.dose),
+                            unit: t.unit,
+                            dur: 0,
+                            durUnit: "weeks",
+                            ps: "weekdays",
+                            pdays: [1, 3, 5],
+                          },
+                        ]
+                      : c(+e.dataset.esc)),
+                  h(),
+                  y());
+              }),
+            ),
             e.querySelector("#p-addph").addEventListener("click", () => {
-              (o(), t.phases.push({ dose: toNum(t.dose) || 1, unit: t.unit, dur: 4, durUnit: "weeks" }), h(), y());
-            }))
+              o();
+              const e = t.phases[t.phases.length - 1];
+              e && !(toNum(e.dur) > 0) && (e.dur = 4);
+              (t.phases.push({
+                dose: e ? e.dose : toNum(t.dose),
+                unit: e ? e.unit : t.unit,
+                dur: 4,
+                durUnit: "weeks",
+              }),
+                h(),
+                y());
+            }),
+            h())
           : (e.innerHTML = ""));
     },
     v = () => {
       const e = a.querySelector("#p-cycbox");
       ((e.hidden = !t.cycling),
         t.cycling
-          ? (e.innerHTML = `<div class="fgrid"><div class="field"><label for="p-on-n">On for</label><div class="unitwrap"><input id="p-on-n" type="number" min="1" step="1" value="${esc(t.cycleOnN || 8)}"><select id="p-on-u">${p(t.cycleOnUnit || "weeks")}</select></div></div>\n        <div class="field"><label for="p-off-n">Off for</label><div class="unitwrap"><input id="p-off-n" type="number" min="0" step="1" value="${esc(t.cycleOffN || 4)}"><select id="p-off-u">${p(t.cycleOffUnit || "weeks")}</select></div></div></div>\n        <div class="field"><label for="p-resume">After the off spell</label><select id="p-resume">\n          <option value="final"${"final" === t.cycleResume ? " selected" : ""}>Keep the final dose</option>\n          <option value="restart"${"restart" === t.cycleResume ? " selected" : ""}>Start the phases over</option></select></div>`,
+          ? ((e.innerHTML = `<div class="tmpls">\n        <button type="button" class="tmpl" data-cyc="8,4"><b>8 on / 4 off</b><span>Common peptide pattern</span></button>\n        <button type="button" class="tmpl" data-cyc="12,4"><b>12 on / 4 off</b><span>Longer run</span></button>\n        <button type="button" class="tmpl" data-cyc="4,2"><b>4 on / 2 off</b><span>Shorter cycle</span></button>\n      </div>\n      <div class="row" style="gap:6px;margin-bottom:10px;flex-wrap:nowrap">\n        <input id="p-on-n" type="number" min="1" step="1" value="${esc(t.cycleOnN)}" style="width:66px">\n        <select id="p-on-u" style="width:auto">${p(t.cycleOnUnit)}</select>\n        <span class="tiny muted">on</span><span class="muted">/</span>\n        <input id="p-off-n" type="number" min="0" step="1" value="${esc(t.cycleOffN)}" style="width:66px">\n        <select id="p-off-u" style="width:auto">${p(t.cycleOffUnit)}</select>\n        <span class="tiny muted">off</span></div>\n      <div class="field"><label for="p-resume">After a rest</label><select id="p-resume">\n        <option value="final"${"restart" !== t.cycleResume ? " selected" : ""}>Carry on at the dose you finished at</option>\n        <option value="restart"${"restart" === t.cycleResume ? " selected" : ""}>Start the ramp again from phase 1</option>\n      </select></div>\n      <div class="note"><span>ⓘ</span><span>Phases only advance on dosing blocks — a rest does not push the ramp forward.</span></div>`),
+            e.querySelectorAll(".tmpl").forEach((e) =>
+              e.addEventListener("click", () => {
+                o();
+                const [n, a] = e.dataset.cyc.split(",").map(Number);
+                ((t.cycleOnN = n),
+                  (t.cycleOffN = a),
+                  (t.cycleOnUnit = "weeks"),
+                  (t.cycleOffUnit = "weeks"),
+                  v(),
+                  y());
+              }),
+            ),
             e.querySelectorAll("input,select").forEach((e) => e.addEventListener("input", y)))
           : (e.innerHTML = ""));
     };
@@ -252,13 +322,9 @@ function protocolForm(e) {
           n = a.querySelector("#p-waterhint"),
           s = a.querySelector("#p-waterprev"),
           o = findCompound(a.querySelector("#p-name").value),
-          sel = a.querySelector("#p-batch"),
-          pinnedId = sel ? sel.value : (t.batchId || ""),
-          pinned = pinnedId ? batchById(pinnedId) : null,
-          i = (pinned && "finished" !== pinned.status) ? pinned : (o ? currentBatch(o.id) : null),
+          i = o ? currentBatch(o.id) : null,
           l = o ? o.id : "";
-        (l !== b && ((b = l), (e.value = i && toNum(i.bacMl) ? String(i.bacMl) : ""),
-          sel && (sel.innerHTML = `<option value="">Current open vial</option>` + (o ? liveBatches(o.id).map(bb => `<option value="${bb.id}"${pinnedId === bb.id ? " selected" : ""}>${esc(batchText(bb))}${toNum(bb.openMg) > 0 ? " · open" : " · sealed"}</option>`).join("") : ""))),
+        (l !== b && ((b = l), (e.value = i && toNum(i.bacMl) ? String(i.bacMl) : "")),
           (e.disabled = !i),
           (n.textContent = i
             ? toNum(i.openMg) > 0
@@ -291,17 +357,46 @@ function protocolForm(e) {
           ? `2 shots a day = ${fmt(2 * toNum(g.dose), 3)} ${"iu" === g.unit ? "IU" : g.unit} daily.`
           : "";
     }
-    const e = a.querySelector("#p-preview");
-    if (e) {
-      const n = doseMath(t),
-        a = n.batch;
-      e.innerHTML =
-        n.units
-          ? `<div class="tiny mono" style="color:var(--signal);margin-bottom:4px">${fmt(n.volMl, 3)} mL · ${fmt(n.units, 1)} units</div>\n      ${syringeSvg(n.units, appData.settings.barrel)}\n      <div class="tiny muted">${a ? esc(batchText(a)) : "No stock yet"}</div>`
-          : t.pen
-            ? '<p class="tiny muted">Pre-filled pen: dial the dose. Nothing to draw.</p>'
-            : '<p class="tiny muted">Add stock and mix water to see the draw.</p>';
+    const e = 7 * dueFraction(t) * doseSlots(t).length,
+      n = endDate(t);
+    a.querySelector("#p-prev").textContent =
+      `${fmt(e, 1)} shots a week · ${fmt(toMg(doseOn(t, todayIso()).dose, doseOn(t, todayIso()).unit) * dueFraction(t) * doseSlots(t).length * 7, 3)} ${massUnit(compoundById(t.compoundId))} a week${n ? " · ends " + shortDateYear(n) : ""}`;
+    const s = a.querySelector("#p-dosenote");
+    if (s) {
+      const e = doseOn(t, todayIso()),
+        n = "iu" === e.unit ? "IU" : e.unit;
+      ((s.hidden = !(t.escalate && e.of)),
+        s.hidden ||
+          (s.textContent = `Phases are on, so this box is only the starting point for the phase buttons. Today you are on ${fmt(toNum(e.dose), 3)} ${n} — step ${e.phase} of ${e.of}${e.holding ? ", held" : ""}, from the steps below.`));
     }
+    (t.escalate && a.querySelector("#p-phsum") && m(),
+      (() => {
+        const e = a.querySelector("#p-preview"),
+          n = t.startDate || todayIso(),
+          s = endDate(t),
+          o = [];
+        let i = null;
+        for (let e = 0; e < 730 && o.length < 8; e++) {
+          const a = addDays(n, e);
+          if (s && a > s) break;
+          const l = cyclePosition(t, a),
+            d = doseOn(t, a),
+            sc = t.escalate ? schedKindText(scheduleOn(t, a)) : "",
+            r = (l.on ? "on" : "off") + "|" + d.dose + "|" + d.unit + "|" + d.phase + "|" + sc;
+          r !== i && (o.push({ date: a, on: l.on, a: d, sc: sc }), (i = r));
+        }
+        o.length < 2 && !t.cycling && !t.escalate
+          ? (e.innerHTML = "")
+          : (e.innerHTML =
+              '<div class="eyebrow" style="margin:0 0 4px">Schedule preview</div>' +
+              o
+                .map(
+                  (e) =>
+                    `<div><span class="muted">${esc(shortDateYear(e.date))}</span><b class="mono">${e.on ? `${fmt(toNum(e.a.dose), 3)} ${"iu" === e.a.unit ? "IU" : e.a.unit}${e.a.of ? ` · phase ${e.a.phase}/${e.a.of}${e.a.holding ? " held" : ""}` : ""}${e.sc ? " · " + esc(e.sc) : ""}` : "rest"}</b></div>`,
+                )
+                .join("") +
+              (s ? `<div><span class="muted">${esc(shortDateYear(s))}</span><b class="mono">ends</b></div>` : ""));
+      })());
   };
   (a.querySelectorAll("input,select,textarea").forEach((e) => e.addEventListener("input", y)),
     a.querySelector("#p-name").addEventListener("change", (e) => {
@@ -353,56 +448,67 @@ function protocolForm(e) {
         (clearTimeout(TT),
           (TT = setTimeout(() => {
             if (!a.querySelector("#p-save")) return;
-            const S = snap();
-            S !== S0 && draftSave({ edit: e || "", t: t, name: a.querySelector("#p-name").value, water: W.value, at: Date.now() });
-          }, 800)));
+            const cur = snap();
+            cur !== S0 || DR
+              ? draftSave({
+                  edit: e || "",
+                  at: Date.now(),
+                  t: JSON.parse(JSON.stringify(t)),
+                  name: a.querySelector("#p-name").value,
+                  water: W.value,
+                })
+              : draftClear();
+          }, 250)));
       };
-      (BD.addEventListener("input", sv), BD.addEventListener("change", sv));
-    })());
-  a.querySelector("#p-save").addEventListener("click", () => {
-    o();
-    const e = a.querySelector("#p-name").value.trim();
-    if (!e) return void toast("Name the compound first.");
-    if (!toNum(t.dose)) return void toast("Enter a dose first.");
-    if ("weekdays" === t.sched && !(t.days || []).length) return void toast("Pick at least one day.");
-    if (t.split && t.splitFrom && t.splitFrom < (t.startDate || ""))
-      return void toast("AM + PM can't start before the protocol does.");
-    if (t.split && t.time && t.time2 && t.time2 <= t.time)
-      return void toast("The PM time has to be later than the AM time.");
-    if (t.escalate) {
-      if (!(t.phases || []).length) return void toast("Add at least one titration step.");
-      if (t.phases.some((e, i) => i < t.phases.length - 1 && !(toNum(e.dur) > 0)))
-        return (toast("Give every phase except the last a length."), void h());
-      if (t.phases.some((e) => "weekdays" === e.ps && !(e.pdays || []).length))
-        return void toast("Pick at least one day for each phase set to Certain days.");
-      if (t.phases.some((e) => !toNum(e.dose))) return (toast("Give every titration step a dose."), void h());
-    }
-    if (t.blend) {
-      if (((t.parts = (t.parts || []).filter((e) => e.name || toNum(e.dose))), t.parts.some((e) => !e.name)))
-        return void toast("Name each peptide in the blend.");
-      if (t.parts.some((e) => !toNum(e.dose)) || !toNum(t.dose))
-        return void toast("Enter how much of each peptide goes into a shot.");
-    }
-    const n = a.querySelector("#p-water");
-    if (!(t.pen || n.disabled || "" === n.value || toNum(n.value) > 0))
-      return void toast("Bac water has to be more than 0 mL.");
-    t.compoundId = findOrAddCompound(e).id;
-    let i = "";
-    if (!t.pen && !n.disabled && toNum(n.value) > 0) {
-      const pinned = t.batchId ? batchById(t.batchId) : null,
-        e = (pinned && "finished" !== pinned.status) ? pinned : currentBatch(t.compoundId),
-        a = toNum(n.value);
-      e && a !== toNum(e.bacMl) && ((e.bacMl = String(a)), (i = ` Water set to ${fmt(a, 2)} mL.`));
-    }
-    const l = appData.protocols.findIndex((e) => e.id === t.id);
-    l >= 0 && keepPatternHistory(appData.protocols[l], t);
-    (l >= 0 ? (appData.protocols[l] = t) : appData.protocols.push(t),
-      saveData(),
-      draftClear(),
-      closeForm(),
-      redrawPage(),
-      toast((l >= 0 ? "Protocol saved." : "Protocol added.") + i));
-  });
+      ["input", "change", "click"].forEach((ev) => BD.addEventListener(ev, sv));
+      const X = a.querySelector("#p-discard");
+      X &&
+        X.addEventListener("click", () => {
+          (draftClear(), closeForm(), protocolForm(e));
+        });
+    })(),
+    a.querySelector("#p-save").addEventListener("click", () => {
+      o();
+      const e = a.querySelector("#p-name").value.trim();
+      if (!e) return void toast("Name the compound first.");
+      if ("weekdays" === t.sched && !(t.days || []).length) return void toast("Pick at least one day.");
+      if (t.split && t.splitFrom && t.splitFrom < (t.startDate || ""))
+        return void toast("AM + PM can't start before the protocol does.");
+      if (t.split && t.time && t.time2 && t.time2 <= t.time)
+        return void toast("The PM time has to be later than the AM time.");
+      if (t.escalate) {
+        if (!(t.phases || []).length) return void toast("Add at least one titration step.");
+        if (t.phases.some((e, i) => i < t.phases.length - 1 && !(toNum(e.dur) > 0)))
+          return (toast("Give every phase except the last a length."), void h());
+        if (t.phases.some((e) => "weekdays" === e.ps && !(e.pdays || []).length))
+          return void toast("Pick at least one day for each phase set to Certain days.");
+        if (t.phases.some((e) => !toNum(e.dose))) return (toast("Give every titration step a dose."), void h());
+      }
+      if (t.blend) {
+        if (((t.parts = (t.parts || []).filter((e) => e.name || toNum(e.dose))), t.parts.some((e) => !e.name)))
+          return void toast("Name each peptide in the blend.");
+        if (t.parts.some((e) => !toNum(e.dose)) || !toNum(t.dose))
+          return void toast("Enter how much of each peptide goes into a shot.");
+      }
+      const n = a.querySelector("#p-water");
+      if (!(t.pen || n.disabled || "" === n.value || toNum(n.value) > 0))
+        return void toast("Bac water has to be more than 0 mL.");
+      t.compoundId = findOrAddCompound(e).id;
+      let i = "";
+      if (!t.pen && !n.disabled && toNum(n.value) > 0) {
+        const e = currentBatch(t.compoundId),
+          a = toNum(n.value);
+        e && a !== toNum(e.bacMl) && ((e.bacMl = String(a)), (i = ` Water set to ${fmt(a, 2)} mL.`));
+      }
+      const l = appData.protocols.findIndex((e) => e.id === t.id);
+      l >= 0 && keepPatternHistory(appData.protocols[l], t);
+      (l >= 0 ? (appData.protocols[l] = t) : appData.protocols.push(t),
+        saveData(),
+        draftClear(),
+        closeForm(),
+        redrawPage(),
+        toast((l >= 0 ? "Protocol saved." : "Protocol added.") + i));
+    }));
   const f = a.querySelector("#p-del");
   f &&
     f.addEventListener("click", () => {

@@ -40,10 +40,10 @@ function logView() {
     (e) => isRunning(e.id),
     (t) => `<option value="${t.id}"${e.compoundId === t.id ? " selected" : ""}>${esc(t.name)}</option>`,
   )}</select></div>\n    <div class="field">\n      <div class="spread"><label for="lg-d" style="margin:0">Dose</label>\n        <div class="seg" id="lg-mode"><button data-mode="amount" aria-pressed="${"amount" === e.mode}">Amount</button>\n          <button data-mode="volume" aria-pressed="${"volume" === e.mode}">Volume</button></div></div>\n      <div class="unitwrap"><input id="lg-d" type="number" step="any" min="0" value="${esc(e.dose)}">\n        ${"amount" === e.mode ? `<select id="lg-u"><option value="mg"${"mg" === e.unit ? " selected" : ""}>mg</option><option value="mcg"${"mcg" === e.unit ? " selected" : ""}>mcg</option><option value="iu"${"iu" === e.unit ? " selected" : ""}>IU</option></select>` : `<select id="lg-u"><option value="units"${"units" === e.unit ? " selected" : ""}>units</option><option value="mL"${"mL" === e.unit ? " selected" : ""}>mL</option></select>`}\n      </div></div>\n    <div id="lg-draw"></div>\n    <div class="field"><label for="lg-purge">Purged priming the needle (units)</label>\n      <input id="lg-purge" type="number" step="any" min="0" value="${esc(e.purge)}">\n      <span class="hint">Optional. Units pushed out before injecting — they come off the vial too.</span></div>\n    <div class="field"><label for="lg-b">Comes off this vial</label>\n      <select id="lg-b"><option value="">Do not touch stock</option>\n        ${appData.batches
-    .filter((e) => "finished" !== e.status || e.id === ui.logDraft.batchId)
+    .filter((e) => "finished" !== e.status)
     .map((t) => {
       const n = compoundById(t.compoundId);
-      return `<option value="${t.id}"${e.batchId === t.id ? " selected" : ""}>${esc(n ? n.name : "?")} · ${esc(batchText(t))} · ${esc(fmtAmount(toNum(t.openMg), n))} left${"finished" === t.status ? " · FINISHED" : ""}${t.vendor ? " · " + esc(t.vendor) : ""}</option>`;
+      return `<option value="${t.id}"${e.batchId === t.id ? " selected" : ""}>${esc(n ? n.name : "?")} · ${esc(batchText(t))} · ${esc(fmtAmount(toNum(t.openMg), n))} left${t.vendor ? " · " + esc(t.vendor) : ""}</option>`;
     })
     .join(
       "",
@@ -290,11 +290,15 @@ function saveLog() {
   );
 }
 function deleteLog(e, t) {
-  const n = appData.logs.findIndex((t) => t.id === e);
-  if (n < 0) return;
-  const a = appData.logs[n];
-  (a.batchId && a.doseMg && returnToStock(a.batchId, a.doseMg + toNum(a.purgeMg)),
-    a.opened && undoOpenVial(batchById(a.batchId), a.opened),
-    appData.logs.splice(n, 1),
-    t || (saveData(), redrawPage(), toast("Shot removed.")));
+  const n = appData.logs.find((t) => t.id === e);
+  if (n) {
+    if ("taken" === n.status && n.batchId) {
+      const e = batchById(n.batchId),
+        t = n.opened;
+      e && t && t.tok && e.openTok === t.tok && Math.abs(toNum(e.openMg) + toNum(t.fromNew) - toNum(e.vialMg)) < 1e-6
+        ? undoOpenVial(e, t)
+        : returnToStock(n.batchId, toNum(n.doseMg) + toNum(n.purgeMg));
+    }
+    ((appData.logs = appData.logs.filter((t) => t.id !== e)), t || saveData());
+  }
 }

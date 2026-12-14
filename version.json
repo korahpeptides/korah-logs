@@ -1,5 +1,5 @@
 {
   "build": 96,
   "date": "2026-12-14",
-  "note": "Restored dose-change tools and draft notice lost in b95; re-added batch pin with no-fallback-to-different-strength safeguard; tightened code-guard min sizes to 90%"
+  "note": "Restored 4 files to b94 after damaged b95; batch pin removed for now"
 }
