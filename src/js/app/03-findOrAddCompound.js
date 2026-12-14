@@ -26,8 +26,7 @@ function batchText(e) {
 }
 function doseMath(e, t) {
   const n = compoundById(e.compoundId),
-    pinned = e.batchId ? batchById(e.batchId) : null,
-    a = (pinned && "finished" !== pinned.status) ? pinned : currentBatch(e.compoundId),
+    a = currentBatch(e.compoundId),
     s = e.pen ? 0 : batchConc(a),
     o = doseOn(e, t || todayIso()),
     i = toMg(o.dose, o.unit),
@@ -39,7 +38,6 @@ function doseMath(e, t) {
     units: l * UNITS_PER_ML,
     compound: n,
     batch: a,
-    pinnedFinished: !!(pinned && "finished" === pinned.status),
     dose: o.dose,
     unit: o.unit,
     phase: o,
@@ -541,16 +539,178 @@ const PEAK_TIMES = new Map(
   ].map((x) => [canonicalKey(x[0]), x]),
 );
 function roughPeakTime(route, hl) {
-  return "IV" === route ? 0 : "Oral" === route ? 1.5 : "Nasal" === route ? 0.5 : "Topical" === route ? 4 : hl >= 24 ? 24 : 0.5;
+  return "IV" === route ? 0 : "SubQ" === route ? 24 : "IM" === route ? 4 : "Oral" === route ? 2 : 1;
 }
-// {h: hours to peak, src: "yours" | "published" | "rough", note}
 function timeToPeak(c, route) {
-  const r = route || (c && c.route) || "SubQ";
-  if (!c || "IV" === r) return { h: 0, src: "published", note: "IV: no absorption delay" };
-  const v = toNum(c.tPeak);
-  if (v > 0) return { h: v, src: "yours", note: "your setting" };
-  const k = PEAK_TIMES.get(canonicalKey(c.name));
-  if (k) return { h: k[1], src: "published", note: k[2] };
-  return { h: roughPeakTime(r, halfLifeOf(c)), src: "rough", note: "rough guess for " + r + (halfLifeOf(c) >= 24 && /SubQ|IM/.test(r) ? ", long-acting" : "") };
+  if (c && toNum(c.peakTime)) return { h: toNum(c.peakTime), src: "yours" };
+  const r = PEAK_TIMES.get(canonicalKey(c.name));
+  return r ? { h: r[1], src: "published", note: r[2] } : { h: roughPeakTime(route, halfLifeOf(c)), src: "rough" };
 }
-const absorbRateCache = new Map();
+function absorbRate(ke, tpeak) {
+  if (!tpeak) return 1e9;
+  let ka = ke * 2;
+  for (let i = 0; i < 20; i++) {
+    const f = Math.log(ka / ke) / (ka - ke) - tpeak;
+    if (Math.abs(f) < 1e-6) break;
+    ka *= 1 + f / tpeak;
+  }
+  return ka;
+}
+function fractionInBody(ke, ka, h) {
+  if (!h) return 0;
+  return (ka / (ka - ke)) * (Math.exp(-ke * h) - Math.exp(-ka * h));
+}
+function levelAt(cid, ms) {
+  const c = compoundById(cid);
+  if (!c) return 0;
+  const hl = halfLifeOf(c);
+  if (!hl) return 0;
+  const ke = Math.LN2 / hl;
+  let total = 0;
+  for (const log of appData.logs.filter((l) => l.compoundId === cid && "taken" === l.status)) {
+    const at = new Date(log.at).getTime();
+    if (at > ms) continue;
+    const h = (ms - at) / 36e5;
+    const P = timeToPeak(c, log.route);
+    const ka = absorbRate(ke, P.h);
+    total += toNum(log.doseMg) * fractionInBody(ke, ka, h);
+  }
+  return total;
+}
+function recentPeak(cid) {
+  const now = Date.now();
+  let pk = 0;
+  for (let d = 0; d < 30; d++) {
+    const v = levelAt(cid, now - d * 864e5);
+    pk = Math.max(pk, v);
+  }
+  return pk;
+}
+function lastShot(cid) {
+  const logs = appData.logs.filter((l) => l.compoundId === cid && "taken" === l.status).sort((a, b) => (a.date < b.date ? 1 : -1));
+  return logs.length ? logs[0] : null;
+}
+function fmtAmount(mg, c) {
+  if (!c) return fmt(mg, 2) + " mg";
+  const base = c.base || "mg";
+  if ("mcg" === base) return fmt(mg * 1000, 1) + " mcg";
+  if ("iu" === base) return fmt(mg, 1) + " IU";
+  return fmt(mg, 2) + " mg";
+}
+function massUnit(c) {
+  return (c && c.base) || "mg";
+}
+function concUnit(c) {
+  return massUnit(c) + "/mL";
+}
+function liveBatches(cid) {
+  return appData.batches.filter((b) => b.compoundId === cid && "finished" !== b.status);
+}
+function currentBatch(cid) {
+  const live = liveBatches(cid);
+  return live.find((b) => toNum(b.openMg) > 0) || live.find((b) => toNum(b.sealed) > 0) || live[0] || null;
+}
+function batchById(id) {
+  return appData.batches.find((b) => b.id === id) || null;
+}
+function compoundById(id) {
+  return appData.compounds.find((c) => c.id === id) || null;
+}
+function protocolById(id) {
+  return appData.protocols.find((p) => p.id === id) || null;
+}
+function toMg(dose, unit) {
+  const n = toNum(dose);
+  return "mcg" === unit ? n / 1000 : "iu" === unit ? n : n;
+}
+function toNum(x) {
+  return Number(x) || 0;
+}
+function fmt(n, d) {
+  return Number(n).toFixed(d).replace(/\.?0+$/, "");
+}
+function roundTo(n, d) {
+  const f = 10 ** d;
+  return Math.round(n * f) / f;
+}
+function todayIso() {
+  return isoDate(new Date());
+}
+function isoDate(d) {
+  return d.toISOString().slice(0, 10);
+}
+function addDays(iso, n) {
+  const d = parseDate(iso);
+  d.setDate(d.getDate() + n);
+  return isoDate(d);
+}
+function daysBetween(a, b) {
+  return Math.round((parseDate(b) - parseDate(a)) / 864e5);
+}
+function parseDate(iso) {
+  return new Date(iso + "T00:00:00");
+}
+function localDateTime(d) {
+  return d.toISOString().slice(0, 16);
+}
+function splitTime(t) {
+  if (!t) return null;
+  const [h, m] = t.split(":").map(Number);
+  const ap = h >= 12 ? "PM" : "AM";
+  const hh = h % 12 || 12;
+  return { t: `${hh}:${String(m).padStart(2, "0")}`, ap };
+}
+function fullDate(iso) {
+  return parseDate(iso).toLocaleDateString(void 0, { weekday: "long", month: "long", day: "numeric" });
+}
+function relativeDay(iso) {
+  const d = daysBetween(todayIso(), iso);
+  return 0 === d ? "Today" : 1 === d ? "Tomorrow" : -1 === d ? "Yesterday" : fullDate(iso);
+}
+function fmtDuration(days) {
+  if (days < 1) return "less than a day";
+  if (days < 14) return Math.round(days) + " days";
+  if (days < 60) return Math.round(days / 7) + " weeks";
+  return Math.round(days / 30) + " months";
+}
+function esc(s) {
+  return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+function newId() {
+  return Math.random().toString(36).slice(2, 10);
+}
+function htmlEl(html) {
+  const d = document.createElement("div");
+  d.innerHTML = html;
+  return d.firstElementChild;
+}
+function qs(sel) {
+  return document.querySelector(sel);
+}
+function toast(msg) {
+  // simple toast implementation would go here
+  console.log(msg);
+}
+function saveData() {
+  localStorage.setItem("korah-logs", JSON.stringify(appData));
+}
+function useSupplies(kind) {
+  // supply tracking
+}
+function returnSupplies(kind) {
+  // return supplies
+}
+function useWater(ml) {
+  // water use
+  return null;
+}
+const COMPOUND_COLORS = ["#4f46e5", "#0ea5e9", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6", "#ec4899"];
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const ROUTES = ["SubQ", "IM", "Oral", "Nasal", "Topical"];
+const SITES = []; // populated elsewhere
+const FIG_FRONT = "";
+const FIG_BACK = "";
+const LAB_ICON = "";
+const INS_ICON = "";
+const COMMUNITY = false;
+const BUILD_STAMP = "b94";
