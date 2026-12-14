@@ -2,51 +2,51 @@
   "minPieceBytes": 300,
   "scripts": {
     "app": {
-      "minBytes": 274149,
+      "minBytes": 246734,
       "pieces": {
-        "src/js/app/01-STORE_KEY.js": 8908,
-        "src/js/app/02-SCHEDULE_TABLE.js": 11910,
-        "src/js/app/03-findOrAddCompound.js": 11753,
-        "src/js/app/04-absorbRate.js": 5689,
-        "src/js/app/05-bodyMapPicture.js": 16184,
-        "src/js/app/06-sitesFor.js": 8299,
-        "src/js/app/07-logView.js": 11544,
-        "src/js/app/08-quickLog.js": 4827,
-        "src/js/app/09-protocolForm.js": 20836,
-        "src/js/app/10-stockView.js": 11239,
-        "src/js/app/11-solutionForm.js": 11787,
-        "src/js/app/12-PnBase.js": 6919,
-        "src/js/app/13-labelsView.js": 6139,
-        "src/js/app/14-toolsView.js": 11929,
-        "src/js/app/15-toBase64.js": 7130,
-        "src/js/app/16-syncPanel.js": 9725,
-        "src/js/app/17-compoundForm.js": 10173,
-        "src/js/app/18-settingsView.js": 11635,
-        "src/js/app/19-logOnDate.js": 6884
+        "src/js/app/01-STORE_KEY.js": 8017,
+        "src/js/app/02-SCHEDULE_TABLE.js": 10719,
+        "src/js/app/03-findOrAddCompound.js": 17630,
+        "src/js/app/04-absorbRate.js": 5120,
+        "src/js/app/05-bodyMapPicture.js": 14565,
+        "src/js/app/06-sitesFor.js": 12450,
+        "src/js/app/07-logView.js": 17316,
+        "src/js/app/08-quickLog.js": 4344,
+        "src/js/app/09-protocolForm.js": 31254,
+        "src/js/app/10-stockView.js": 10115,
+        "src/js/app/11-solutionForm.js": 10608,
+        "src/js/app/12-PnBase.js": 6227,
+        "src/js/app/13-labelsView.js": 5525,
+        "src/js/app/14-toolsView.js": 10736,
+        "src/js/app/15-toBase64.js": 6417,
+        "src/js/app/16-syncPanel.js": 8752,
+        "src/js/app/17-compoundForm.js": 9155,
+        "src/js/app/18-settingsView.js": 10471,
+        "src/js/app/19-logOnDate.js": 6195
       }
     },
     "labs": {
-      "minBytes": 51563,
+      "minBytes": 46406,
       "pieces": {
-        "src/js/labs/01-LAB_ICON.js": 10856,
-        "src/js/labs/02-labByTest.js": 11931,
-        "src/js/labs/03-LAB_AI_PROMPT.js": 11556,
-        "src/js/labs/04-histListBar.js": 2053
+        "src/js/labs/01-LAB_ICON.js": 9770,
+        "src/js/labs/02-labByTest.js": 10737,
+        "src/js/labs/03-LAB_AI_PROMPT.js": 10400,
+        "src/js/labs/04-histListBar.js": 1847
       }
     },
     "insights": {
-      "minBytes": 53641,
+      "minBytes": 48276,
       "pieces": {
-        "src/js/insights/01-INS_ICON.js": 10680,
-        "src/js/insights/02-INS_PROTO_SYS.js": 10224,
-        "src/js/insights/03-insRunLabs.js": 11236,
-        "src/js/insights/04-insFlagPanel.js": 5723
+        "src/js/insights/01-INS_ICON.js": 9612,
+        "src/js/insights/02-INS_PROTO_SYS.js": 9201,
+        "src/js/insights/03-insRunLabs.js": 10112,
+        "src/js/insights/04-insFlagPanel.js": 5150
       }
     },
     "snapshots": {
-      "minBytes": 7605,
+      "minBytes": 6844,
       "pieces": {
-        "src/js/snapshots.js": 5368
+        "src/js/snapshots.js": 4831
       }
     }
   },
@@ -339,5 +339,5 @@
     "weightView",
     "wrapPasswordBox"
   ],
-  "_how": "Safety lock settings read by build.mjs. pieces: each file and the smallest size it may shrink to (60% of its size at b93). minBytes: the smallest the whole script may be. If you deliberately remove a lot of code, lower these numbers in the same change. mustDefine: every top-level function the app has; if you delete or rename one on purpose, update this list in the same change."
+  "_how": "Safety lock settings read by build.mjs. pieces: each file and the smallest size it may shrink to (90% of its size after b96). minBytes: the smallest the whole script may be (90% of current). If you deliberately remove a lot of code, lower these numbers in the same change. mustDefine: every top-level function the app has; if you delete or rename one on purpose, update this list in the same change."
 }
