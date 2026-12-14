@@ -1,5 +1,5 @@
 {
-  "build": 96,
+  "build": 97,
   "date": "2026-12-14",
-  "note": "Restored 4 files to b94 after damaged b95; batch pin removed for now"
+  "note": "Protocol batch pin: a protocol can be set to draw from one batch; units, the log default and the Today list follow it; a finished pin never switches strength"
 }

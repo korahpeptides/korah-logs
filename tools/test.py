@@ -226,6 +226,67 @@ with sync_playwright() as pw:
                 check("Change on a date: old dose before, new dose after", cg["before"] == 100 and cg["after"] == 50, cg)
                 check("Change on a date: no missed Fridays before the change", cg["missed"] == [] and cg["pct"] == 100 and not cg["friBefore"] and cg["friAfter"] and cg["tueBefore"], cg)
                 check("Change on a date: form saved and closed", not cg["open"], cg)
+            if width == 1280:
+                # b97: protocol batch pin
+                bp = pg.evaluate("""async () => {
+                  const T = todayIso(), r = {};
+                  appData.compounds.push({id:'cm',name:'MOTS-c',route:'SubQ',color:'#27567F'});
+                  appData.batches = [
+                    {id:'bA',compoundId:'cm',vialMg:10,sealed:1,startVials:2,openMg:5,bacMl:'3',status:'open'},
+                    {id:'bB',compoundId:'cm',vialMg:45,sealed:0,startVials:1,openMg:45,bacMl:'3',lot:'KP-0012',status:'open'},
+                    {id:'bC',compoundId:'cm',vialMg:45,sealed:2,startVials:2,openMg:0,bacMl:'3',status:'sealed'}];
+                  appData.protocols = [{id:'pm',compoundId:'cm',dose:1,unit:'mg',route:'SubQ',sched:'daily',startDate:addDays(T,-5),active:true,phases:[]}];
+                  appData.logs = [];
+                  const p = () => appData.protocols[0];
+                  r.noPin = doseMath(p()).units;
+                  p().batchId = 'bB'; r.pinB = doseMath(p()).units; r.draftB = newLogDraft('pm').batchId;
+                  // log screen: default from the pin, units follow the dropdown
+                  ui.tab = 'log'; ui.logDraft = newLogDraft('pm'); redrawPage();
+                  r.logB = qs('#lg-draw').textContent;
+                  const sel = qs('#lg-b'); r.lotShown = [...sel.options].some(o => o.value === 'bB' && o.textContent.includes('lot KP-0012') && o.textContent.includes('45'));
+                  sel.value = 'bA'; sel.dispatchEvent(new Event('change')); r.logA = qs('#lg-draw').textContent;
+                  sel.value = 'bB'; sel.dispatchEvent(new Event('change')); qs('#lg-save').click();
+                  const L = appData.logs.find(x => x.protocolId === 'pm'); r.savedUnits = L.units; r.savedBatch = L.batchId;
+                  // protocol form: pick a batch, preview follows, pin saved
+                  protocolForm('pm'); let m = qs('#modal');
+                  const PB = m.querySelector('#p-batch');
+                  r.formDefault = PB.value; r.formOpts = [...PB.options].map(o => o.value);
+                  PB.value = 'bA'; PB.dispatchEvent(new Event('change'));
+                  r.prevA = m.querySelector('#p-waterprev').textContent;
+                  m.querySelector('#p-save').click(); r.savedPin = p().batchId;
+                  r.oldLogUnits = appData.logs.find(x => x.id === L.id).units;
+                  // draft keeps the pick
+                  protocolForm('pm'); m = qs('#modal'); m.querySelector('#p-batch').value = 'bB'; m.querySelector('#p-batch').dispatchEvent(new Event('change', {bubbles: true}));
+                  await new Promise(z => setTimeout(z, 400)); closeForm();
+                  protocolForm('pm'); r.draftPin = qs('#modal #p-batch').value; draftClear(); closeForm();
+                  // running dry: same strength only
+                  p().batchId = 'bB'; const B = batchById('bB'); B.openMg = 0; B.sealed = 0; B.status = 'finished';
+                  r.dryNext = (protocolBatch(p()) || {}).id;
+                  batchById('bC').sealed = 0; batchById('bC').status = 'finished';
+                  r.dryNone = protocolBatch(p()); r.fin = pinFinished(p());
+                  ui.tab = 'today'; redrawPage(); r.todayWarn = document.body.textContent.includes(PIN_DONE);
+                  ui.tab = 'log'; ui.logDraft = newLogDraft('pm'); redrawPage(); r.logWarn = qs('#lf').textContent.includes(PIN_DONE);
+                  const a0 = batchById('bA').openMg; quickLog('pm', 'taken');
+                  r.quickTouched = batchById('bA').openMg !== a0;
+                  // the old rule still works with no pin
+                  p().batchId = ''; r.unpinned = (protocolBatch(p()) || {}).id;
+                  // ramp templates still there
+                  protocolForm('pm'); m = qs('#modal'); const esc = m.querySelector('#p-esc'); esc.checked = true; esc.dispatchEvent(new Event('change'));
+                  m.querySelector('[data-esc="2"]').click(); r.ramp = m.querySelectorAll('#p-escbox .phrow').length; draftClear(); closeForm();
+                  return r;
+                }""")
+                check(f"{tag}: batch pin: no pin uses the open 10 mg vial (30 units)", abs(bp["noPin"] - 30) < 0.01, bp)
+                check(f"{tag}: batch pin: pinned 45 mg gives 6.7 units and is the log default", abs(bp["pinB"] - 6.667) < 0.01 and bp["draftB"] == "bB", bp)
+                check(f"{tag}: batch pin: log screen shows strength and lot, units follow the vial picked", bp["lotShown"] and "6.7 units" in bp["logB"] and "30 units" in bp["logA"], bp)
+                check(f"{tag}: batch pin: logged shot keeps its batch and units", bp["savedBatch"] == "bB" and abs(bp["savedUnits"] - 6.67) < 0.01, bp)
+                check(f"{tag}: batch pin: protocol form picks a batch, preview follows, pin saved", bp["formDefault"] == "bB" and "bA" in bp["formOpts"] and "30 units" in bp["prevA"] and bp["savedPin"] == "bA", bp)
+                check(f"{tag}: batch pin: old shots keep their units after the pin changes", abs(bp["oldLogUnits"] - 6.67) < 0.01, bp)
+                check(f"{tag}: batch pin: kept in the protocol draft", bp["draftPin"] == "bB", bp)
+                check(f"{tag}: batch pin: finished pin moves to a same-strength batch", bp["dryNext"] == "bC", bp)
+                check(f"{tag}: batch pin: never falls back to a different strength", bp["dryNone"] is None and bp["fin"] and not bp["quickTouched"], bp)
+                check(f"{tag}: batch pin: warning on Today and the log screen", bp["todayWarn"] and bp["logWarn"], bp)
+                check(f"{tag}: batch pin: no pin keeps the old rule", bp["unpinned"] == "bA", bp)
+                check(f"{tag}: ramp templates still work", bp["ramp"] == 2, bp)
             if variant == "personal" and width == 1280:
                 # b82: changing the days only applies from today; past days keep the old pattern
                 sh = pg.evaluate("""() => {

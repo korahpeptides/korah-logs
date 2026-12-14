@@ -26,7 +26,7 @@ function batchText(e) {
 }
 function doseMath(e, t) {
   const n = compoundById(e.compoundId),
-    a = currentBatch(e.compoundId),
+    a = protocolBatch(e),
     s = e.pen ? 0 : batchConc(a),
     o = doseOn(e, t || todayIso()),
     i = toMg(o.dose, o.unit),

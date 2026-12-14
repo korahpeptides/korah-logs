@@ -443,6 +443,32 @@ const fromMg = (e, t) => ("mcg" === t ? 1e3 * e : e),
   batchById = (e) => appData.batches.find((t) => t.id === e),
   liveBatches = (e) => appData.batches.filter((t) => t.compoundId === e && "finished" !== t.status),
   currentBatch = (e) => liveBatches(e).find((e) => toNum(e.openMg) > 0) || liveBatches(e).find((e) => e.sealed > 0);
+// b97: protocol batch pin. A protocol can name the batch it draws from (p.batchId).
+// No pin: the old rule (currentBatch). Pinned and still stocked: that batch.
+// Pinned but finished: another live batch of the same compound AND the same strength,
+// open one first. Never a different strength: then null, and pinFinished(p) is true.
+const batchHasStock = (b) => !!(b && "finished" !== b.status && (toNum(b.openMg) > 0 || toNum(b.sealed) > 0));
+function protocolBatch(p) {
+  if (!p) return null;
+  if (!p.batchId) return currentBatch(p.compoundId);
+  const b = batchById(p.batchId);
+  if (b && b.compoundId === p.compoundId && batchHasStock(b)) return b;
+  if (!b) return null;
+  const same = liveBatches(p.compoundId).filter(
+    (x) =>
+      x.id !== b.id &&
+      batchHasStock(x) &&
+      Math.abs(toNum(x.vialMg) - toNum(b.vialMg)) < 1e-9 &&
+      (x.vialUnit || "") === (b.vialUnit || ""),
+  );
+  return same.find((x) => toNum(x.openMg) > 0) || same[0] || null;
+}
+const pinFinished = (p) => !!(p && p.batchId && !p.pen && !protocolBatch(p));
+const PIN_DONE = "Pinned batch is finished, pick a vial.";
+function batchChoiceText(b, noName) {
+  const c = compoundById(b.compoundId);
+  return `${noName ? "" : (c ? c.name : "?") + " · "}${batchText(b)} · ${fmtAmount(toNum(b.openMg), c)} open · ${toNum(b.sealed)} sealed${b.lot ? " · lot " + b.lot : ""}${b.vendor ? " · " + b.vendor : ""}${"finished" === b.status || !batchHasStock(b) ? " · finished" : ""}`;
+}
 function findCompound(e) {
   const t = canonicalKey(e);
   return t ? appData.compounds.find((e) => canonicalKey(e.name) === t) : void 0;

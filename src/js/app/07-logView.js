@@ -43,11 +43,11 @@ function logView() {
     .filter((e) => "finished" !== e.status)
     .map((t) => {
       const n = compoundById(t.compoundId);
-      return `<option value="${t.id}"${e.batchId === t.id ? " selected" : ""}>${esc(n ? n.name : "?")} · ${esc(batchText(t))} · ${esc(fmtAmount(toNum(t.openMg), n))} left${t.vendor ? " · " + esc(t.vendor) : ""}</option>`;
+      return `<option value="${t.id}"${e.batchId === t.id ? " selected" : ""}>${esc(batchChoiceText(t))}</option>`;
     })
     .join(
       "",
-    )}\n      </select><span class="hint">Which open vial this dose comes out of.</span></div>\n    <div id="lg-nvbox"></div>`;
+    )}\n      </select><span class="hint">Which open vial this dose comes out of.</span>${!e.batchId && pinFinished(protocolById(e.protocolId)) ? `<span class="hint pinwarn" style="color:var(--due)">${esc(PIN_DONE)}</span>` : ""}</div>\n    <div id="lg-nvbox"></div>`;
   const i = s;
   let l = null;
   function c() {

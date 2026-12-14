@@ -51,7 +51,9 @@ function noUnitsNote(e, t, n) {
     ? ""
     : t.batchId
       ? `Logged, but no units worked out — ${compoundName(e.compoundId)} has no water entered for its vial. The dose still came off stock; add the water on Stock.`
-      : `Logged, but no units worked out — ${compoundName(e.compoundId)} has no vial in stock, so stock was not touched.`;
+      : pinFinished(e)
+        ? `Logged, but stock was not touched: ${PIN_DONE} Change it in the protocol or on the log screen.`
+        : `Logged, but no units worked out — ${compoundName(e.compoundId)} has no vial in stock, so stock was not touched.`;
 }
 function useSupplies(e) {
   for (const t of appData.supplies) t.per === e && (t.count = Math.max(0, toNum(t.count) - toNum(t.each || 1)));
