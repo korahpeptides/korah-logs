@@ -1,5 +1,5 @@
 {
-  "build": 95,
+  "build": 96,
   "date": "2026-12-14",
-  "note": "Protocol batch pin: protocols can select which vial batch to draw from for units and log defaults"
+  "note": "Restored dose-change tools and draft notice lost in b95; re-added batch pin with no-fallback-to-different-strength safeguard; tightened code-guard min sizes to 90%"
 }

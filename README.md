@@ -71,7 +71,17 @@ npm test        # builds both files, runs tools/test.py on both (headless) and t
 21. Password boxes (b83): every `input[type=password]` gets a show/hide eye button automatically (`addPasswordEyes`, `wrapPasswordBox`). New password boxes need nothing extra. A redraw puts them back to hidden. On the empty passphrase box the eye fills in the one saved on this device (`savedSecretFor`, b84); the sign-in password is never saved, so it has nothing to show.
 22. Sign-in form (b85): email and password are inside `<form id="sy-form">` (passphrase boxes stay outside it, so password managers don't save the passphrase as the password). Sign in / Create account submit the form; the submit is cancelled and runs the sign-in. This lets iCloud Keychain / Google Password Manager save and fill the password while the app still never stores it.
 23. Skipped doses (b86): a log `status` can be `"taken"`, `"missed"` or `"skipped"` (left out on purpose, from the Skip button on Today or Skipped in the calendar). Skipped doses use no stock, are left out of adherence and Insights missed-dose flags, and show grey/dashed. Anything new that counts missed doses must leave skipped ones out.
+24. Protocol batch pin (b96): protocol.batchId sets the default vial; the batch's own mix sets the concentration; a finished pin never falls back to a different strength; logs keep their own batch.
 8. Sync switches on only at `my.korahpeptides.com` or a `rickspeptidetracker.*` address (`OWN_SYNC_SITE`). The community build has its own shared Firebase (`COMMUNITY_FIREBASE`, `SHARED_SYNC`).
+
+## Rules for AI editors
+
+1. Never commit a placeholder, a stub, or a partial file. Every commit contains every changed file complete and working. If you cannot write a whole file in one save, STOP and say so. Do not empty it first.
+2. Before committing, compare each changed file's size to the old one. If any file got more than 5% smaller and you did not deliberately remove that code, STOP. Something is wrong.
+3. Run npm ci && npm test before every push to main. If you cannot run the tests yourself, do NOT push to main: push to a branch named grok-bNN and open a pull request, so the tests can be run before it is merged.
+4. Add features by adding code. Never retype or "clean up" code you were not asked to change.
+5. Every build gets a version.json bump and a CHANGELOG.md entry in plain English.
+6. One build at a time: finish, test and document it before starting the next.
 
 ## Main names in the app (`src/js/app/`)
 
