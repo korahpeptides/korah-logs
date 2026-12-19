@@ -12,7 +12,7 @@ var LAB_AI_PROMPT = [
   '  "format": "korah-labs",',
   '  "version": 1,',
   '  "tests": [',
-  '    {"id": "lab-ldl-cholesterol", "name": "LDL Cholesterol", "group": "Lipids", "unit": "mmol/L", "range": "<3.5", "lo": null, "hi": 3.5, "tlo": null, "thi": null, "desc": "Cholesterol carried in LDL particles.", "calc": true, "notes": "", "order": 1}',
+  '    {"id": "lab-ldl-cholesterol", "name": "LDL Cholesterol", "key": "ldl", "group": "Lipids", "unit": "mmol/L", "range": "<3.5", "lo": null, "hi": 3.5, "tlo": null, "thi": null, "desc": "Cholesterol carried in LDL particles.", "calc": true, "notes": "", "order": 1}',
   "  ],",
   '  "draws": [',
   '    {"id": "draw-2026-05-14", "date": "2026-05-14", "time": "08:30", "label": "", "fasted": "", "workout": "", "weight": "", "statin": "", "notes": "", "results": {"lab-ldl-cholesterol": "2.9"}}',
@@ -36,6 +36,9 @@ var LAB_AI_PROMPT = [
   '13. "label": the panel name or ordering clinic if printed, otherwise "". Do not put my name, health card number, date of birth or address anywhere.',
   '14. If you cannot read a value clearly, leave it out of "results" and add a line to "unreadable", such as "2026-05-14 Ferritin".',
   '15. Before you answer, check every value in "results" against the report a second time.',
+  '16. "key": if the test is one of these, put the matching word, otherwise "": ' +
+    LAB_CONV_KEYS.join(", ") +
+    '. Match by what the test is, not how it is spelled ("Testosterone, Total" is testosterone_total; "Free Testosterone" is testosterone_free; "LDL Cholesterol, calculated" is ldl). Only the key; do not convert anything.',
 ].join("\n");
 
 function labStr(v) {
@@ -111,6 +114,7 @@ function labApply(j) {
     var inc = {
       id: id,
       name: name,
+      key: LAB_CONV_KEYS.indexOf(labStr(t0.key)) >= 0 ? labStr(t0.key) : "",
       group: labStr(t0.group) || "Other",
       unit: labStr(t0.unit),
       range: labStr(t0.range),
@@ -140,6 +144,7 @@ function labApply(j) {
         if (inc[k] !== null) mg[k] = inc[k];
       });
       if (inc.calc) mg.calc = true;
+      if (inc.key) mg.key = inc.key;
       if (!labStr(ex.desc) && inc.desc) mg.desc = inc.desc;
       if (!labStr(ex.notes) && inc.notes) mg.notes = inc.notes;
       ["tlo", "thi"].forEach(function (k) {

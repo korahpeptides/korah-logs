@@ -143,6 +143,49 @@ with sync_playwright() as pw:
             lbl = pg.evaluate("document.querySelector('label[for=ld-st]').textContent")
             check(f"{tag}: draw form medication label", lbl == ("Statin / ezetimibe" if variant == "personal" else "Medications at the time"), lbl)
             pg.evaluate("closeForm()")
+            # b99: Canadian / US units, worked out by the app
+            u = pg.evaluate("""() => { const T=id=>appData.labTests.find(x=>x.id===id);
+              return {t:labAltVal(T('lab-t'),'41'), tr:labAltRange(T('lab-t')), a1c:labAltVal(T('lab-a1c'),'5.7'),
+                glu:!!labConv(T('lab-glucose-fasting')), igf:!!labConv(T('lab-igf')), alt:!!labConv(T('lab-alt')),
+                odd:!!labConv({name:'Testosterone',unit:'ng/mL'}), us:labAltVal({name:'Total Testosterone',unit:'ng/dL'},'888'),
+                lt:labAltVal({name:'Vitamin D',unit:'nmol/L'},'<25'), lpa:!!labConv({name:'Lipoprotein(a)',unit:'nmol/L'}),
+                free:labAltVal({name:'Free Testosterone',unit:'pmol/L'},'611')}; }""")
+            check(f"{tag}: units: testosterone 41 nmol/L shows 1,182 ng/dL", u["t"] == "1,182 ng/dL", u)
+            check(f"{tag}: units: range converted", u["tr"] == "248–836 ng/dL", u)
+            check(f"{tag}: units: HbA1c % to mmol/mol by formula", u["a1c"] == "38.8 mmol/mol", u)
+            check(f"{tag}: units: US value shows Canadian", u["us"] == "30.8 nmol/L", u)
+            check(f"{tag}: units: free T uses its own factor, not total T's", u["free"] == "176 pg/mL", u)
+            check(f"{tag}: units: '<' kept", u["lt"] == "<10 ng/mL", u)
+            check(f"{tag}: units: no second number for same-unit tests, typed-in dual units, odd units or Lp(a)",
+                  not (u["glu"] or u["igf"] or u["alt"] or u["odd"] or u["lpa"]), u)
+            pg.evaluate("ui.tab='labs'; ui.labTest=null; ui.labView='tests'; redrawPage()")
+            txt = pg.evaluate("document.querySelector('main').innerText")
+            check(f"{tag}: units: By test shows the other unit", "1,182 ng/dL" in txt and "38.8 mmol/mol" in txt)
+            check(f"{tag}: units: switch is on by default", pg.evaluate("!!document.querySelector('#lab-both') && document.querySelector('#lab-both').checked"))
+            pg.evaluate("ui.labView='table'; redrawPage()")
+            txt = pg.evaluate("document.querySelector('main').innerText")
+            sw = pg.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1")
+            check(f"{tag}: units: Table shows the other unit and range, no sideways scroll", "1,182 ng/dL" in txt and "248–836 ng/dL" in txt and not sw)
+            pg.evaluate("ui.labView='tests'; ui.labTest='lab-t'; redrawPage()")
+            txt = pg.evaluate("document.querySelector('main').innerText")
+            check(f"{tag}: units: test page shows US units and the converted result", "US units" in txt and "248–836 ng/dL" in txt and "1,182 ng/dL" in txt)
+            pg.evaluate("ui.labTest=null; redrawPage()")
+            pg.click("#lab-both")
+            pg.wait_for_timeout(100)
+            txt = pg.evaluate("document.querySelector('main').innerText")
+            check(f"{tag}: units: switching off hides it and saves the setting", "1,182" not in txt and pg.evaluate("appData.settings.labBoth") is False)
+            pg.click("#lab-both")
+            pg.wait_for_timeout(100)
+            check(f"{tag}: units: switching back on", "1,182 ng/dL" in pg.evaluate("document.querySelector('main').innerText"))
+            k = pg.evaluate("""() => { labApply({format:'korah-labs',version:1,tests:[
+                {id:'lab-testo',name:'TESTO',key:'testosterone_total',unit:'nmol/L',range:'8-29',lo:8,hi:29},
+                {id:'lab-x',name:'Something',key:'not_a_key',unit:'nmol/L'}],
+                draws:[{id:'draw-x',date:todayIso(),results:{'lab-testo':'20'}}]}); closeForm();
+                const a=appData.labTests.find(x=>x.id==='lab-testo'), b=appData.labTests.find(x=>x.id==='lab-x');
+                return {ka:a.key, kb:b.key||'', v:labAltVal(a,'20'),
+                  prompt: LAB_AI_PROMPT.indexOf('"key": "ldl"')>0 && LAB_AI_PROMPT.indexOf('testosterone_total')>0 && LAB_AI_PROMPT.indexOf('16. ')>0}; }""")
+            check(f"{tag}: units: import keeps a known key, drops an unknown one, and the key drives the conversion", k["ka"] == "testosterone_total" and k["kb"] == "" and k["v"] == "577 ng/dL", k)
+            check(f"{tag}: units: AI instructions ask for the key", k["prompt"], k)
             if variant == "personal" and width == 1280:
                 res = pg.evaluate("""async () => {
                   const T = todayIso(), start = addDays(T,-7), end = addDays(T,-1);

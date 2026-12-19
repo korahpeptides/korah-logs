@@ -137,6 +137,11 @@
 .lab-when {
   white-space: nowrap;
 }
+/* b99: the other country's unit, worked out by the app */
+.lab-alt {
+  font-family: var(--mono);
+  white-space: nowrap;
+}
 .lab-spark-none {
   width: 120px;
   text-align: center;

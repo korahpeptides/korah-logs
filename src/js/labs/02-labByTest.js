@@ -44,6 +44,7 @@ function labByTest(tests) {
         '</span> <span class="tiny muted">' +
         esc(last.p ? labUnit(t) : "") +
         "</span></span>" +
+        (labAltVal(t, last.raw) ? '<span class="tiny muted lab-alt">' + esc(labAltVal(t, last.raw)) + "</span>" : "") +
         '<span class="tiny muted lab-when">' +
         esc(labShortDate(last.draw.date)) +
         (delta ? " · " + delta : "") +
@@ -120,11 +121,21 @@ function labTable(tests, draws) {
         esc(labUnit(t)) +
         " · " +
         esc(t.range || "") +
-        "</div></td>" +
+        "</div>" +
+        (labAltRange(t) ? '<div class="tiny muted lab-alt">' + esc(labAltRange(t)) + "</div>" : "") +
+        "</td>" +
         draws
           .map(function (dr) {
             var v = dr.results && dr.results[t.id];
-            return '<td class="num ' + labCls(v ? labStatus(t, v) : "") + '">' + (v ? esc(v) : "") + "</td>";
+            var av = v ? labAltVal(t, v) : "";
+            return (
+              '<td class="num ' +
+              labCls(v ? labStatus(t, v) : "") +
+              '">' +
+              (v ? esc(v) : "") +
+              (av ? '<div class="tiny muted lab-alt">' + esc(av) + "</div>" : "") +
+              "</td>"
+            );
           })
           .join("") +
         "</tr>";
@@ -238,6 +249,13 @@ function labDetail(id) {
         '<div><div class="tiny muted">Units</div><b>' +
         esc(t.unit || "—") +
         "</b></div>" +
+        (labAltRange(t)
+          ? '<div><div class="tiny muted">' +
+            esc(labConv(t).to) +
+            ' units</div><b class="lab-alt">' +
+            esc(labAltRange(t)) +
+            "</b></div>"
+          : "") +
         (tgt
           ? '<div><div class="tiny muted">Your target</div><b class="lab-tgt">' + esc(tgt) + "</b></div>"
           : "") +
@@ -287,7 +305,9 @@ function labDetail(id) {
       labCls(st) +
       '">' +
       esc(x.raw) +
-      '</span></td><td class="tiny ' +
+      "</span>" +
+      (labAltVal(t, x.raw) ? '<div class="tiny muted lab-alt">' + esc(labAltVal(t, x.raw)) + "</div>" : "") +
+      '</td><td class="tiny ' +
       labCls(st) +
       '">' +
       esc(LAB_STATUS_TEXT[st] || "") +
@@ -299,7 +319,11 @@ function labDetail(id) {
   el.appendChild(
     htmlEl(
       '<div class="panel" style="overflow:auto"><h2>Results<span class="tiny muted">value as reported' +
-        (String(t.unit).indexOf(" – ") > 0 ? " · Canada / US" : "") +
+        (String(t.unit).indexOf(" – ") > 0
+          ? " · Canada / US"
+          : labAltRange(t)
+            ? " · other unit worked out by the app"
+            : "") +
         '</span></h2><table class="lab-res"><thead><tr><th>Draw</th><th class="num">Result</th><th></th><th class="lab-chc">Changes in your log since the draw before</th></tr></thead><tbody>' +
         rows +
         "</tbody></table></div>",

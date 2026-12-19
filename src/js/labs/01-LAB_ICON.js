@@ -381,7 +381,14 @@ function labChart(t, ser, events) {
       '" r="4.6" class="lab-dot ' +
       labCls(st) +
       '" stroke="var(--surface)" stroke-width="1.5"><title>' +
-      esc(labFmtDate(p.draw.date) + ": " + p.raw + " " + labUnit(t)) +
+      esc(
+        labFmtDate(p.draw.date) +
+          ": " +
+          p.raw +
+          " " +
+          labUnit(t) +
+          (labAltVal(t, p.raw) ? " (" + labAltVal(t, p.raw) + ")" : ""),
+      ) +
       "</title></circle>";
   });
   var leg = shown.length
@@ -522,6 +529,13 @@ function labView() {
           esc(ui.labQ || "") +
           '">'
         : "") +
+      (tests.some(function (t) {
+        return labConv(t);
+      })
+        ? '<label class="check" style="margin:0" title="Adds the Canadian or US unit next to what the lab printed"><input type="checkbox" id="lab-both" ' +
+          (labBothOn() ? "checked" : "") +
+          "><span>Canadian + US units</span></label>"
+        : "") +
       '<span class="lab-legend tiny"><span class="lab-bad">● Out of lab range</span>' +
       (hasTgt ? '<span class="lab-tgt">● Off your target</span>' : "") +
       '<span class="lab-ok">● In range</span></span></div>',
@@ -532,6 +546,14 @@ function labView() {
       redrawPage();
     });
   });
+  var bo = ctl.querySelector("#lab-both");
+  if (bo)
+    bo.addEventListener("change", function () {
+      appData.settings.labBoth = bo.checked;
+      saveData();
+      bo.blur();
+      redrawPage(1);
+    });
   var fl = ctl.querySelector("#lab-flag");
   if (fl)
     fl.addEventListener("change", function () {

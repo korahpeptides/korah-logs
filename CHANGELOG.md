@@ -1,5 +1,12 @@
 # Changelog
 
+## b99 — 2026-12-19
+Labs now shows each result in both Canadian and US units. The number the lab printed is still the one stored and the one used for the red/amber/green colours. The other unit is worked out by the app, never by the AI, and shown underneath in small grey type: on the By test list, in the Table (value and range), on each test's page (a new "US units" or "Canadian units" box with the converted range, plus the converted value next to each result) and in the chart's tap-for-detail. A "Canadian + US units" box on the Labs page turns it off and on. It is on by default, and the choice syncs.
+
+About 35 common tests are covered: glucose, the cholesterol panel, triglycerides, ApoB/ApoA1, creatinine, urea, uric acid, bilirubin, calcium, magnesium, phosphate, albumin, protein, hemoglobin, MCHC, hematocrit, iron, TIBC, vitamin D, B12, folate, total and free testosterone, estradiol, progesterone, DHEA-S, cortisol, free T4, free T3, IGF-1 (when printed in nmol/L), zinc, and HbA1c (% to mmol/mol by formula). Tests that read the same number in both countries (ALT, AST, eGFR, TSH, ferritin, sodium and so on) get no second number. Lp(a) is never converted because nmol/L and mg/dL measure different things, and insulin is left out because labs use different factors. A conversion only shows when the test is recognised and its unit exactly matches one side, so an unusual unit shows only what the lab printed. Tests already typed in with both units ("mmol/L – mg/dL") are left as they are.
+
+The copied AI instructions have a new rule 16: the AI tags each test with a standard key (for example testosterone_total) so the app knows which test it is, whatever the lab calls it. The AI is told not to convert anything. Results imported before this build are matched by test name. The CSV download still holds the values as printed.
+
 ## b98 — 2026-12-19
 Labs: "Import file" is now "Import AI file (.json)". Tapping it first shows a short explanation: the button only takes the .json file an AI app makes, lab reports (PDF, Excel, Word, photos) look greyed out in the file window and that is normal, and the easy way in is an AI app plus Paste from AI. From there, "Show me how" opens the guide and "Choose my .json file" opens the file window. If a lab report is picked anyway, a plain message says what to do instead of a confusing error. The guide now says near the top that reports don't go straight in, and spells out how to download and import a .json file, or ask the AI for text instead.
 

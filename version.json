@@ -1,5 +1,5 @@
 {
-  "build": 98,
+  "build": 99,
   "date": "2026-12-19",
-  "note": "Labs import: the button now says it only takes the AI's .json file, explains that lab reports (PDF, Excel, photos) go through an AI app first, and warns if one is picked"
+  "note": "Labs: Canadian + US units side by side, worked out by the app; AI instructions add a test key"
 }
