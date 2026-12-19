@@ -275,11 +275,52 @@ function labApply(j) {
   } else toast(msg + " Check a few against your reports.");
 }
 
+var LAB_NOT_JSON =
+  "That is a lab report, not the AI's file. This page can't read PDFs, spreadsheets, Word files or photos. Tap \u201cHow to fill this in with an AI app\u201d on the Labs page.";
+
+function labImportInfo(file) {
+  openForm(
+    "Import AI file (.json)",
+    '<p style="margin:0 0 10px"><b>This button only takes one kind of file:</b> a file ending in <span class="mono">.json</span> that an AI app made from your lab reports (usually called <span class="mono">labs-import.json</span>).</p>' +
+      '<p style="margin:0 0 10px"><b>It can\'t open your lab reports themselves.</b> PDFs, Excel or Numbers spreadsheets, Word files and photos show up greyed out in the file window, and the Upload or Open button stays grey. That is normal. Nothing is wrong with your files or your computer.</p>' +
+      '<p style="margin:0 0 6px"><b>To get your lab reports in:</b></p>' +
+      '<ol style="margin:0 0 10px;padding-left:20px">' +
+      "<li>Open an AI chat app such as Claude, ChatGPT or Gemini.</li>" +
+      "<li>Attach your lab report files and paste the instructions from <b>Show me how</b> below.</li>" +
+      "<li>Copy the AI's reply and use <b>Paste from AI</b> on the Labs page. That is the easiest way. No file needed.</li>" +
+      "</ol>" +
+      '<p class="tiny muted" style="margin:0">Only use <b>Choose my .json file</b> if the AI gave you a file to download instead of text and you saved it to your computer or phone.</p>',
+    '<button class="btn ghost" id="li-help">Show me how</button><button class="btn" id="li-pick">Choose my .json file</button>',
+  );
+  var m = qs("#modal");
+  m.querySelector("#li-help").addEventListener("click", function () {
+    closeForm();
+    ui.tab = "labs";
+    ui.labTest = null;
+    ui.labHelp = true;
+    redrawPage();
+  });
+  m.querySelector("#li-pick").addEventListener("click", function () {
+    closeForm();
+    file.click();
+  });
+}
+
 function labImport(e) {
   var f = e.target.files[0];
   if (!f) return;
+  if (/\.(pdf|xlsx?|xlsm|csv|numbers|docx?|pages|odt|ods|jpe?g|png|heic|gif|webp|txt)$/i.test(f.name || "")) {
+    e.target.value = "";
+    toast(LAB_NOT_JSON);
+    return;
+  }
   var rd = new FileReader();
   rd.onload = function () {
+    var head = String(rd.result || "").slice(0, 8);
+    if (/^%PDF|^PK/.test(head)) {
+      toast(LAB_NOT_JSON);
+      return;
+    }
     var p = labParse(rd.result);
     if (p.err) {
       toast(p.err);
@@ -362,7 +403,9 @@ function labHelpView() {
       '<div class="panel howto"><h2>What you need</h2><div class="pbody"><ul>' +
         "<li><b>Your lab reports.</b> PDFs from your lab's patient portal work best. Clear, flat photos of paper reports also work.</li>" +
         "<li><b>An AI chat app that can read files</b>, such as Claude, ChatGPT or Gemini, on your phone or computer. The free versions handle a few reports at a time.</li>" +
-        "</ul></div></div>",
+        "</ul>" +
+        '<div class="note"><span>ⓘ</span><span><b>Your lab reports don\'t go straight into this page.</b> It can\'t read PDFs, Excel spreadsheets, Word files or photos, which is why they look greyed out if you try <b>Import AI file</b>. The AI app reads your reports for you and turns them into text this page understands. Follow the steps below.</span></div>' +
+        "</div></div>",
     ),
   );
 
@@ -375,7 +418,7 @@ function labHelpView() {
       '<p><b>3. Copy the AI\'s reply.</b> It is a block of text that starts with <span class="mono">{</span>. Most apps put a <b>Copy</b> button on the block. If yours does not, press and hold (or select) the whole block and copy it.</p>' +
       "<p><b>4. Paste it here.</b> Come back to <b>Labs</b>, tap <b>Paste from AI</b>, paste, and tap <b>Import</b>.</p>" +
       "<p><b>5. Check it.</b> Open a few tests and compare them with your reports. AI can misread a number, especially from a photo. Fix a wrong value with <b>Edit</b> on that draw (Draws view).</p>" +
-      '<div class="note"><span>ⓘ</span><span>If the AI gives you a file called <span class="mono">labs-import.json</span> instead of text, save it and use <b>Import file</b> on the Labs page.</span></div>' +
+      '<div class="note"><span>ⓘ</span><span><b>If the AI gives you a file instead of text</b> (usually called <span class="mono">labs-import.json</span>): click it to download it, so it lands in your Downloads folder. Then on the Labs page tap <b>Import AI file (.json)</b>, then <b>Choose my .json file</b>, open <b>Downloads</b>, click the .json file and press <b>Upload</b> or <b>Open</b>. If you would rather not deal with files, ask the AI: <i>"Show it as text instead of a file"</i>, then use <b>Paste from AI</b>.</span></div>' +
       "</div></div>",
   );
   steps.querySelector("#lh-pre").textContent = LAB_AI_PROMPT;

@@ -433,7 +433,7 @@ function labView() {
   el.appendChild(
     htmlEl(
       '<div class="head"><div><h1>Labs</h1><p>Every blood draw in one place, checked against the lab range and your own targets. Start and stop dates from your shot log show on each chart.</p></div>' +
-        '<div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn" id="lab-paste">Paste from AI</button><button class="btn ghost" id="lab-imp">Import file</button><button class="btn ghost" id="lab-newdraw">Add a draw</button></div></div>',
+        '<div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn" id="lab-paste">Paste from AI</button><button class="btn ghost" id="lab-imp">Import AI file (.json)</button><button class="btn ghost" id="lab-newdraw">Add a draw</button></div></div>',
     ),
   );
   el.appendChild(
@@ -445,7 +445,7 @@ function labView() {
   el.appendChild(file);
   file.addEventListener("change", labImport);
   el.querySelector("#lab-imp").addEventListener("click", function () {
-    file.click();
+    labImportInfo(file);
   });
   el.querySelector("#lab-newdraw").addEventListener("click", function () {
     labDrawForm();

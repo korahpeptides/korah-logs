@@ -1,5 +1,5 @@
 {
-  "build": 97,
-  "date": "2026-12-14",
-  "note": "Protocol batch pin: a protocol can be set to draw from one batch; units, the log default and the Today list follow it; a finished pin never switches strength"
+  "build": 98,
+  "date": "2026-12-19",
+  "note": "Labs import: the button now says it only takes the AI's .json file, explains that lab reports (PDF, Excel, photos) go through an AI app first, and warns if one is picked"
 }
