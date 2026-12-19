@@ -581,9 +581,17 @@ function labView() {
   }
   el.appendChild(
     htmlEl(
-      '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn ghost sm" id="lab-newtest">Add a test</button><button class="btn ghost sm" id="lab-csv">Download as spreadsheet (CSV)</button></div>',
+      '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn ghost sm" id="lab-newtest">Add a test</button><button class="btn ghost sm" id="lab-csv">Download as spreadsheet (CSV)</button>' +
+        (labUndoGet()
+          ? '<button class="btn ghost sm" id="lab-undo" title="Puts your labs back as they were before the last import">Undo last import (' +
+            esc(labUndoWhen(labUndoGet())) +
+            ")</button>"
+          : "") +
+        '<button class="btn danger sm" id="lab-delall">Delete all lab data</button></div>',
     ),
   );
+  if (el.querySelector("#lab-undo")) el.querySelector("#lab-undo").addEventListener("click", labUndoForm);
+  el.querySelector("#lab-delall").addEventListener("click", labDeleteAllForm);
   el.querySelector("#lab-newtest").addEventListener("click", function () {
     labTestForm();
   });

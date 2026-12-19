@@ -1,5 +1,12 @@
 # Changelog
 
+## b100 — 2026-12-19
+Labs can now take back an import and can be wiped clean.
+
+**Undo last import.** Just before an import changes anything, the app keeps a copy of your labs on this device. Afterwards an "Undo last import" button sits at the bottom of the Labs page (with the time of the import), and the "things to check" box after an import has an "Undo this import" button too. Undo puts your labs back exactly as they were: tests, draws and results the import added are removed, values it overwrote go back to what they were, and home readings it added to the Weight page are removed. If you edited your labs after the import, it warns that those edits are undone as well. Only the most recent import can be undone, the button only shows on the device that did the import, and it disappears once used. The removal syncs to your other devices like any other change.
+
+**Delete all lab data.** A red button at the bottom of Labs deletes every test and draw, with their results, notes and targets. You have to type DELETE to switch it on. A safety copy goes to Settings → Daily copies first. Shots, protocols, stock and the Weight page are not touched. With sync on, the deletion reaches the synced copy too.
+
 ## b99 — 2026-12-19
 Labs now shows each result in both Canadian and US units. The number the lab printed is still the one stored and the one used for the red/amber/green colours. The other unit is worked out by the app, never by the AI, and shown underneath in small grey type: on the By test list, in the Table (value and range), on each test's page (a new "US units" or "Canadian units" box with the converted range, plus the converted value next to each result) and in the chart's tap-for-detail. A "Canadian + US units" box on the Labs page turns it off and on. It is on by default, and the choice syncs.
 

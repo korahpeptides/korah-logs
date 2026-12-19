@@ -1,5 +1,5 @@
 {
-  "build": 99,
+  "build": 100,
   "date": "2026-12-19",
-  "note": "Labs: Canadian + US units side by side, worked out by the app; AI instructions add a test key"
+  "note": "Labs: Undo last import and Delete all lab data"
 }

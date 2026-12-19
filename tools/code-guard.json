@@ -32,7 +32,8 @@
         "src/js/labs/01-LAB_ICON.js": 9770,
         "src/js/labs/02-labByTest.js": 10737,
         "src/js/labs/03-LAB_AI_PROMPT.js": 10400,
-        "src/js/labs/04-histListBar.js": 1847
+        "src/js/labs/04-histListBar.js": 1847,
+        "src/js/labs/05-labUndo.js": 5407
       }
     },
     "insights": {
@@ -345,7 +346,16 @@
     "labRound",
     "labBothOn",
     "labAltVal",
-    "labAltRange"
+    "labAltRange",
+    "labSig",
+    "labUndoGet",
+    "labUndoPut",
+    "labUndoSave",
+    "labUndoDone",
+    "labUndoWhen",
+    "labUndoForm",
+    "labUndoRun",
+    "labDeleteAllForm"
   ],
   "_how": "Safety lock settings read by build.mjs. pieces: each file and the smallest size it may shrink to (90% of its size after b96). minBytes: the smallest the whole script may be (90% of current). If you deliberately remove a lot of code, lower these numbers in the same change. mustDefine: every top-level function the app has; if you delete or rename one on purpose, update this list in the same change."
 }

@@ -186,6 +186,47 @@ with sync_playwright() as pw:
                   prompt: LAB_AI_PROMPT.indexOf('"key": "ldl"')>0 && LAB_AI_PROMPT.indexOf('testosterone_total')>0 && LAB_AI_PROMPT.indexOf('16. ')>0}; }""")
             check(f"{tag}: units: import keeps a known key, drops an unknown one, and the key drives the conversion", k["ka"] == "testosterone_total" and k["kb"] == "" and k["v"] == "577 ng/dL", k)
             check(f"{tag}: units: AI instructions ask for the key", k["prompt"], k)
+            # b100: undo the last import, delete all lab data
+            un = pg.evaluate("""async () => {
+              const snap = () => JSON.stringify([appData.labTests, appData.labDraws]);
+              const before = snap(), m0 = appData.metrics.length, T = todayIso();
+              labApply({format:'korah-labs',version:1,
+                tests:[{id:'lab-t',name:'Testosterone',unit:'nmol/L',range:'8.6-29',lo:8.6,hi:29},{id:'lab-new',name:'Ferritin',unit:'ug/L'}],
+                draws:[{id:'dr1',date:appData.labDraws.find(x=>x.id==='dr1').date,results:{'lab-t':'12'}},{id:'draw-u',date:T,results:{'lab-new':'80'}}],
+                metrics:[{id:'home-u1',date:addDays(T,-200),weight:200}]});
+              closeForm();
+              const mid = {t:appData.labTests.length, d:appData.labDraws.length, v:appData.labDraws.find(x=>x.id==='dr1').results['lab-t'], m:appData.metrics.length};
+              ui.tab='labs'; ui.labTest=null; redrawPage();
+              const btn = !!document.querySelector('#lab-undo');
+              labUndoForm(); const plain = !/changed your labs/.test(qs('#modal').innerText); closeForm();
+              appData.labTests.find(x=>x.id==='lab-new').notes = 'edited'; saveData();
+              labUndoForm(); const warn = /changed your labs/.test(qs('#modal').innerText);
+              qs('#lu-go').click();
+              const back = snap() === before, mBack = appData.metrics.length === m0;
+              return {mid, btn, plain, warn, back, mBack, gone: !document.querySelector('#lab-undo') && !labUndoGet(),
+                      stored: localStorage.getItem('labs:undo') === null}; }""")
+            check(f"{tag}: undo: import changed things first", un["mid"] == {"t": un["mid"]["t"], "d": 3, "v": "12", "m": un["mid"]["m"]} and un["mid"]["t"] >= 6, un)
+            check(f"{tag}: undo: button shows on Labs after an import", un["btn"], un)
+            check(f"{tag}: undo: warns only when labs changed since", un["plain"] and un["warn"], un)
+            check(f"{tag}: undo: labs back exactly, overwritten value restored, added home reading removed", un["back"] and un["mBack"], un)
+            check(f"{tag}: undo: one use only, record cleared", un["gone"] and un["stored"], un)
+            dl = pg.evaluate("""async () => {
+              const m0 = appData.metrics.length, p0 = appData.protocols.length;
+              ui.tab='labs'; ui.labTest=null; redrawPage();
+              document.querySelector('#lab-delall').click();
+              const go = qs('#lx-go'), off = go.disabled;
+              const inp = qs('#lx-type'); inp.value = 'delete'; inp.dispatchEvent(new Event('input'));
+              const on = !go.disabled; go.click();
+              await new Promise(r => setTimeout(r, 600));
+              const list = await snapList();
+              return {off, on, empty: appData.labTests.length === 0 && appData.labDraws.length === 0,
+                      kept: appData.metrics.length === m0 && appData.protocols.length === p0,
+                      copy: list.some(x => x.kind === 'before' && /lab data/.test(x.why)),
+                      page: /No lab results yet/.test(document.querySelector('main').innerText)}; }""")
+            check(f"{tag}: delete all: button stays off until DELETE is typed", dl["off"] and dl["on"], dl)
+            check(f"{tag}: delete all: every test and draw gone, nothing else touched", dl["empty"] and dl["kept"], dl)
+            check(f"{tag}: delete all: safety copy taken first, page shows empty state", dl["copy"] and dl["page"], dl)
+            pg.evaluate(SETUP)
             if variant == "personal" and width == 1280:
                 res = pg.evaluate("""async () => {
                   const T = todayIso(), start = addDays(T,-7), end = addDays(T,-1);

@@ -86,6 +86,7 @@ function labParse(txt) {
    the lab's own facts (name, section, units, range) are updated, but your description, notes and
    targets are kept. On a draw you already have, results are added or updated one by one. */
 function labApply(j) {
+  labUndoSave();
   appData.labTests = appData.labTests || [];
   appData.labDraws = appData.labDraws || [];
   appData.metrics = appData.metrics || [];
@@ -240,6 +241,7 @@ function labApply(j) {
     "." +
     (nm ? " " + nm + " home readings added to the Weight page." : "") +
     (skipped ? " " + skipped + " home readings skipped (already logged that day)." : "");
+  labUndoDone(msg);
   var unread = (Array.isArray(j.unreadable) ? j.unreadable : []).map(labStr).filter(Boolean);
   var warn = [];
   if (bad)
@@ -275,9 +277,10 @@ function labApply(j) {
             return '<p class="tiny" style="margin:0 0 8px;color:var(--due)">' + esc(x) + "</p>";
           })
           .join(""),
-      '<button class="btn" data-close>OK</button>',
+      '<button class="btn ghost" id="li-undo">Undo this import</button><button class="btn" data-close>OK</button>',
     );
-  } else toast(msg + " Check a few against your reports.");
+    qs("#li-undo").addEventListener("click", labUndoForm);
+  } else toast(msg + " Check a few against your reports. Undo last import is at the bottom of Labs.");
 }
 
 var LAB_NOT_JSON =
