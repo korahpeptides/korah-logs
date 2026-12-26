@@ -60,7 +60,7 @@ SETUP = r"""
 }
 """
 
-TABS = ["instructions", "today", "log", "protocols", "stock", "history", "labs", "insights", "labels", "tools", "library", "weight", "settings"]
+TABS = ["instructions", "today", "workouts", "log", "protocols", "stock", "history", "labs", "insights", "labels", "tools", "library", "weight", "settings"]
 
 def engines(pw):
     """Chromium always; WebKit (the engine behind Safari on iPhone) too when it is installed."""
@@ -661,6 +661,9 @@ PERSONAL_ONLY = {
     "Insights AI request header": "X-App-Key",
     "Insights AI Worker hint": "protocol-ai",
     "statin wording on draws": "Statin / ezetimibe",
+    "Workouts tab code": "function woView",
+    "Workouts styles": ".wo-row",
+    "Hevy import": "Import from Hevy",
 }
 for what, marker in PERSONAL_ONLY.items():
     check(f"separation: {what} in personal only", marker in html["personal"] and marker not in html["community"], marker)

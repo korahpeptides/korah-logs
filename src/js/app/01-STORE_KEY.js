@@ -68,6 +68,9 @@ function emptyData() {
     labDraws: [],
     insights: [],
     insGuides: [],
+    workouts: [],
+    woRoutines: [],
+    woExercises: [],
     _del: {},
     settings: {
       barrel: 100,

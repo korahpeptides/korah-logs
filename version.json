@@ -1,5 +1,5 @@
 {
-  "build": 100,
-  "date": "2026-12-19",
-  "note": "Labs: Undo last import and Delete all lab data"
+  "build": 101,
+  "date": "2026-12-26",
+  "note": "Workouts: routines, set logging with a rest timer, history and Hevy import"
 }

@@ -1,5 +1,14 @@
 # Changelog
 
+## b101 — 2026-12-26
+New Workouts tab, in the personal tracker only.
+
+**Routines.** Build a routine from your exercises, sets and rest times, then tap Start. **Logging.** Each set shows what you did last time and suggests those numbers in grey; tap the tick to accept them, or type over them first. Ticking a set starts the rest timer, which stays on screen on every tab. Tap a set's number to mark it as warm-up, drop set or failure. Exercises can be added, swapped, moved or removed mid-workout. The workout in progress is kept on this device, so closing the app doesn't lose it; it joins your history (and syncs) when you tap Finish.
+
+**History.** Every past workout, which can be edited, repeated, saved as a routine or deleted. **Exercises.** About 120 common ones plus your own, with every past session of each.
+
+**Import from Hevy.** Reads Hevy's workout_data.csv and measurement_data.csv. It can make routines from your latest sessions. Importing the same file twice adds nothing twice. A safety copy goes to Settings → Daily copies first.
+
 ## b100 — 2026-12-19
 Labs can now take back an import and can be wiped clean.
 

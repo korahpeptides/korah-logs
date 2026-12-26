@@ -1,0 +1,101 @@
+"""Headless checks for the Workouts tab (personal build). Run after `node build.mjs`. Uses made-up workouts.
+
+    python3 tools/test-workouts.py [real-hevy-export.csv]     # the optional file is only read, never stored
+"""
+import csv, os, sys, tempfile
+from playwright.sync_api import sync_playwright
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+fails = []
+def check(name, ok, extra=""):
+    print(("PASS " if ok else "FAIL ") + name + (f"  {extra}" if not ok else ""))
+    ok or fails.append(name)
+
+H = '"title","start_time","end_time","description","exercise_title","superset_id","exercise_notes","set_index","set_type","weight_lbs","reps","distance_miles","duration_seconds","rpe"\n'
+def row(t, st, en, ex, i, w="", r="", d="", s="", note="", ty="normal"):
+    return f'"{t}","{st}","{en}","","{ex}",,"{note}",{i},"{ty}",{w},{r},{d},{s},\n'
+A, A2 = ("4 Nov 2026, 06:05", "4 Nov 2026, 07:10"), ("11 Nov 2026, 18:00", "11 Nov 2026, 18:45")
+TXT = H + "".join([
+    row("Pull", *A2, "Face Pull", 0, 25, 15), row("Pull", *A2, "Face Pull", 1, 27.5, 12, note='Elbows ""high"", slow'), row("Pull", *A2, "My Odd Shoulder Thing", 0, 10, 20, ty="warmup"),
+    row("Pull", *A2, "Dead Hang", 0, s=45),
+    row("Push", *A, "Back Extension (Hyperextension)", 0, r=1530), row("Push", *A, "Sled Push", 0, d=180, s=65), row("Pull", *A, "Face Pull", 0, 20, 15)])
+MEAS = '"date","weight_lbs","fat_percent","neck_in","waist_in"\n"8 May 2026, 00:00",201.5,,,\n'
+
+with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
+    f1, f2 = os.path.join(tmp, "workout_data.csv"), os.path.join(tmp, "measurement_data.csv")
+    open(f1, "w").write(TXT); open(f2, "w").write(MEAS)
+    br = pw.chromium.launch()
+    pg = br.new_page(viewport={"width": 390, "height": 844}, color_scheme="dark")
+    errs = []; pg.on("pageerror", lambda e: errs.append(str(e))); pg.on("dialog", lambda d: d.accept())
+    pg.route("**/*", lambda r: r.continue_() if r.request.url.startswith("file:") else r.abort())
+    url = "file://" + os.path.join(ROOT, "dist/personal/index.html")
+    J = pg.evaluate
+    pg.goto(url); pg.wait_for_timeout(300)
+    pg.click(".navbtn:has-text('Workouts')")
+    # import
+    pg.set_input_files("#wo-file", [f1, f2]); pg.wait_for_selector("#wi-go")
+    check("import offers the run-together reps fix, unticked", J("!document.querySelector('#wi-odd').checked"))
+    pg.check("#wi-odd"); pg.click("#wi-go"); pg.wait_for_function("appData.workouts.length")
+    check("import: workouts split by start time and title", J("appData.workouts.length") == 3)
+    w = J("appData.workouts.find(x=>x.start==='2026-11-11T18:00')")
+    check("import: sets, notes, times and set type", w["end"] == "2026-11-11T18:45" and w["ex"][0]["sets"] == [{"w": 25, "r": 15}, {"w": 27.5, "r": 12}] and w["ex"][1]["sets"][0]["t"] == "W" and w["ex"][2]["sets"] == [{"s": 45}], w)
+    check("import: 1530 reps read as 15 x 30 lbs", J("appData.workouts.find(x=>x.title==='Push').ex[0].sets[0]") == {"w": 30, "r": 15})
+    check("import: weighted version of a reps-only exercise records weight", J("woExercise('Back Extension (Hyperextension)').type") == "wr")
+    check("import: unknown exercise added with a guessed muscle", J("woExercise('My Odd Shoulder Thing').muscle") == "Shoulders")
+    check("import: routine is the latest session", J("appData.woRoutines.map(r=>[r.name,r.ex.length]).sort()") == [["Pull", 3], ["Push", 2]])
+    check("import: body weight added", J("appData.metrics.length===1 && appData.metrics[0].weight") == 201.5)
+    pg.set_input_files("#wo-file", [f1, f2]); pg.wait_for_timeout(300)
+    check("import: same file again adds nothing", J("appData.workouts.length") == 3 and J("document.querySelector('#scrim').hidden"))
+    # live workout
+    pg.click(".wo-rcard:has-text('Pull') [data-rstart]")
+    r0 = ".wo-ex[data-x='0'] [data-s='0']"
+    check("live: last time and suggestion shown", pg.inner_text(r0 + " .wo-prev") == "25 × 15" and pg.get_attribute(r0 + " [data-k=w]", "placeholder") == "25")
+    pg.click(r0 + " [data-a=tick]")
+    check("live: tick accepts the suggestion", J("woLive().ex[0].sets[0].w===25 && woLive().ex[0].sets[0].r===15 && woLive().ex[0].sets[0].done===1"))
+    check("live: rest timer starts and stays on other tabs", pg.is_visible("#wo-rest"))
+    pg.click(".navbtn:has-text('Stock')"); check("live: rest bar on Stock", pg.is_visible("#wo-rest")); pg.click("#wo-rest [data-r=open]")
+    pg.fill(".wo-ex[data-x='0'] [data-s='1'] [data-k=w]", "32,5"); pg.fill(".wo-ex[data-x='0'] [data-s='1'] [data-k=r]", "9")
+    pg.click(".wo-ex[data-x='0'] [data-s='1'] [data-a=tick]")
+    check("live: typed numbers and a decimal comma", J("woLive().ex[0].sets[1].w") == 32.5)
+    pg.fill(".wo-ex[data-x='2'] [data-s='0'] [data-k=s]", "1:05"); pg.click(".wo-ex[data-x='2'] [data-s='0'] [data-a=tick]")
+    check("live: time typed as 1:05", J("woLive().ex[2].sets[0].s") == 65)
+    pg.click(".wo-ex[data-x='0'] [data-a=addset]")
+    pg.click("[data-a=addex]"); pg.fill("#wp-q", "leg press mach"); pg.click("#wp-list [data-ex='Leg Press (Machine)']")
+    check("live: exercise added", J("woLive().ex.length") == 4)
+    pg.click(".wo-ex[data-x='3'] [data-s='0'] [data-a=tick]")
+    check("live: an empty set with no history can't be ticked", J("!woLive().ex[3].sets[0].done"))
+    pg.wait_for_timeout(400); pg.reload(); pg.wait_for_timeout(400)
+    pg.click(".navbtn:has-text('Workouts')"); pg.click("[data-w=resume]")
+    check("live: survives closing the app", J("woLive().ex[0].sets[1].done") == 1 and pg.input_value(".wo-ex[data-x='0'] [data-s='1'] [data-k=w]") == "32.5")
+    J("(()=>{const L=woLive();L.restEnd=Date.now()-1000;woLiveSave(L);woTick()})()")
+    check("live: rest ends by itself", not pg.query_selector("#wo-rest") and J("!woLive().restEnd"))
+    pg.click("[data-a=finish]"); pg.check("#wf-r"); pg.fill("#wf-n", "<b>good</b>"); pg.click("#wf-save")
+    s = J("appData.workouts[appData.workouts.length-1]")
+    check("finish: only ticked sets saved", [len(x["sets"]) for x in s["ex"]] == [2, 1] and "done" not in s["ex"][0]["sets"][0] and J("woLive()") is None, s)
+    check("finish: note shown as text, not code", "<b>good</b>" in pg.inner_text("#view"))
+    check("finish: routine updated when asked", J("appData.woRoutines.find(r=>r.name==='Pull').ex.map(x=>x.sets.length)") == [3, 1, 1, 3])
+    # edit, delete, rename
+    pg.click("[data-d=edit]"); pg.fill(r0 + " [data-k=r]", "14"); pg.click("[data-a=finish]")
+    check("edit: past workout corrected", J(f"appData.workouts.find(x=>x.id==='{s['id']}').ex[0].sets[0].r") == 14)
+    J("woOwnForm(woExercise('My Odd Shoulder Thing'))"); pg.fill("#we-n", "Odd Two"); pg.click("#we-save")
+    check("rename: history and routines follow", J("!JSON.stringify([appData.workouts,appData.woRoutines]).includes('My Odd')"))
+    pg.wait_for_timeout(400)  # let the save (0.2 s after a change) see it first
+    J(f"ui.woOpen='{s['id']}';redrawPage()"); pg.click("[data-d=del]"); pg.wait_for_timeout(350)
+    check("delete: gone and marked for sync", J("appData.workouts.length") == 3 and J(f"!!appData._del['{s['id']}']"))
+    m = J("(()=>{const o=emptyData();o.workouts=[{id:'zz',title:'Other phone',start:'2026-11-20T10:00',end:'2026-11-20T11:00',ex:[],_m:5}];return mergeData(appData,o).workouts.length})()")
+    check("sync: workouts from two devices are joined", m == 4)
+    for v in ["routines", "history", "exercises"]:
+        J(f"ui.woOpen=null;ui.woView='{v}';redrawPage()")
+        check(f"{v}: no sideways scroll at 390", not J("document.documentElement.scrollWidth>innerWidth+1"))
+    if len(sys.argv) > 1:
+        R = list(csv.DictReader(open(sys.argv[1], encoding="utf-8-sig")))
+        J("appData=emptyData();redrawPage()")
+        got = pg.evaluate("t=>{const l=woFromHevy(woParseCsv(t)).list;return [l.length,l.reduce((a,w)=>a+woSetCount(w),0),l.reduce((a,w)=>a+woVolume(w),0)]}", open(sys.argv[1], encoding="utf-8").read())
+        want = [len({(r["title"], r["start_time"]) for r in R}), len(R), sum(float(r["weight_lbs"] or 0) * float(r["reps"] or 0) for r in R)]
+        check(f"real export matches: {want}", got[:2] == want[:2] and abs(got[2] - want[2]) < 0.01, got)
+        size = pg.evaluate("async t=>{const l=woFromHevy(woParseCsv(t)).list;return (await gzip(JSON.stringify(l))).length}", open(sys.argv[1], encoding="utf-8").read())
+        print("compressed size in the synced copy:", size, "bytes")
+    check("no page errors", not errs, errs)
+    br.close()
+print("\n" + ("ALL PASSED" if not fails else f"{len(fails)} FAILED: " + ", ".join(fails)))
+sys.exit(1 if fails else 0)

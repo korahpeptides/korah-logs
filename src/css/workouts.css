@@ -1,0 +1,43 @@
+/*! © 2026 Korah Peptides. All rights reserved. */
+.wo-top{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--paper);padding:10px 0;padding-top:max(10px,env(safe-area-inset-top));border-bottom:1px solid var(--rule)}
+.wo-clock{font-size:17px;font-weight:600}
+.wo-ex{padding:12px 14px}
+.wo-exh{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.wo-exn{background:none;border:0;padding:4px 0;color:var(--signal);font-weight:600;font-size:16.5px;text-align:left}
+.wo-exopts{margin:4px 0 8px}
+input.wo-note{border-color:transparent;background:transparent;padding:4px 0;margin-bottom:4px;font-size:16px}
+input.wo-note:focus{padding:4px 8px;background:var(--field)}
+.wo-row{display:grid;grid-template-columns:36px minmax(0,1fr) 76px 68px 44px;gap:8px;align-items:center;padding:4px 0}
+.wo-one .wo-row{grid-template-columns:36px minmax(0,1fr) 110px 44px}
+.wo-hrow{font-size:12px;color:var(--ink-2);text-align:center}
+.wo-row input{text-align:center;font-family:var(--mono);font-size:16px;padding:9px 4px}
+.wo-row input::placeholder{color:var(--ink-3);opacity:.8}
+.wo-row[data-done="1"]{background:var(--done-soft);border-radius:6px}
+.wo-n{width:34px;height:38px;border:0;border-radius:6px;background:var(--surface-2);color:var(--ink);font-weight:600;display:inline-flex;align-items:center;justify-content:center}
+.wo-n[data-t=W]{color:var(--due)}
+.wo-n[data-t=D]{color:var(--signal)}
+.wo-n[data-t=F]{color:var(--alert)}
+.wo-prev{text-align:center;color:var(--ink-2);font-size:13.5px;font-family:var(--mono)}
+.wo-tick,.wo-del{width:42px;height:40px;border-radius:6px;border:1px solid var(--rule);background:var(--surface-2);color:var(--ink-3);font-size:18px;padding:0}
+.wo-tick[aria-pressed=true]{background:var(--done);border-color:var(--done);color:var(--surface)}
+.wo-del{border-color:transparent;background:none}
+.wo-addrow{display:flex;gap:8px;margin-top:8px}
+.wo-live{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;border-color:var(--signal)}
+.wo-seg{align-self:flex-start}
+.wo-rcard{padding:14px 16px}
+.wo-rname{font-size:17px}
+.wo-rlist{margin:6px 0 12px;line-height:1.5}
+.wo-day{width:38px;text-align:center;font-size:17px;flex:none;line-height:1.1}
+.wo-day small{display:block;font-size:11px;color:var(--ink-3)}
+.wo-dset{display:flex;gap:14px;align-items:center;padding:4px 0}
+.wo-dset .wo-n{height:30px}
+.wo-filter{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:10px}
+.wo-filter input{grid-column:1/-1;font-size:16px}
+.wo-pick{max-height:52vh;overflow:auto;border:1px solid var(--rule-soft);border-radius:8px}
+.wo-sess{border-top:1px solid var(--rule-soft);padding:10px 0;line-height:1.6}
+.wo-rest{position:fixed;left:50%;transform:translateX(-50%);bottom:20px;width:min(440px,calc(100vw - 20px));z-index:45;display:flex;gap:6px;align-items:center;background:var(--ink);color:var(--paper);border-radius:12px;padding:8px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.wo-rest i{position:absolute;left:0;bottom:0;height:4px;background:var(--signal);transition:width 1s linear}
+.wo-rest button{background:none;border:0;color:inherit;padding:9px 11px;font-weight:500}
+.wo-rest .wo-rest-t{flex:1;white-space:nowrap}
+.wo-rest b{font-family:var(--mono);font-size:19px;margin-left:4px}
+@media (max-width:860px){.wo-rest{bottom:calc(76px + env(safe-area-inset-bottom))}.wo-edit{padding-bottom:60px}}

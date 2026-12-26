@@ -110,7 +110,7 @@ const PAGES = {
   weight: weightView,
   labs: labView,
   // b80: Insights code is left out of the community file entirely (page.html), so no reference to it there.
-  ...(COMMUNITY ? {} : { insights: insView }),
+  ...(COMMUNITY ? {} : { insights: insView, workouts: woView }),
   settings: settingsView,
 };
 function redrawPage(k) {

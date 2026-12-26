@@ -48,6 +48,7 @@ function navTabs() {
   const e = [
     ["instructions", "Instructions", ICONS.help],
     ["today", "Today", ICONS.today],
+    ...(COMMUNITY ? [] : [["workouts", "Workouts", WO_ICON]]),
     ["protocols", "Protocols", ICONS.proto],
     ["stock", "Stock", ICONS.stock],
     ["history", "History", ICONS.hist],
@@ -88,7 +89,7 @@ function drawRail() {
       `<button class="navbtn" aria-current="${ui.tab === n}">${s}<span>${a}</span>${"today" === n && e ? `<span class="dotcount">${e}</span>` : ""}</button>`,
     );
     (o.addEventListener("click", () => {
-      ((ui.tab = n), (ui.sel = null), (ui.labTest = null), (ui.labHelp = !1), (ui.insOpen = null), redrawPage());
+      ((ui.tab = n), (ui.sel = null), (ui.labTest = null), (ui.labHelp = !1), (ui.insOpen = null), "live" !== ui.woOpen && (ui.woOpen = null), redrawPage());
     }),
       t.appendChild(o));
   }
