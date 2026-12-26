@@ -663,6 +663,7 @@ PERSONAL_ONLY = {
     "statin wording on draws": "Statin / ezetimibe",
     "Workouts tab code": "function woView",
     "Workouts styles": ".wo-row",
+    "Korah colours": "--korah:",
     "Hevy import": "Import from Hevy",
 }
 for what, marker in PERSONAL_ONLY.items():

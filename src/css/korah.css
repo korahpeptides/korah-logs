@@ -1,0 +1,118 @@
+/*! © 2026 Korah Peptides. All rights reserved. */
+/* b105, personal build only: Korah "Color Punch" colours. Loaded last, so it replaces the colours in base.css.
+   Charcoal #161E29, blue #4FAEF7, gold #EAAD3C, white #F6F8FC, dark blue lines #1D4A78.
+   Gold is also the "due" and "below target" colour, so it is not used for plain numbers in Labs. */
+html:root {
+  --korah: 1;
+  --on: #161e29;
+  --paper: #161e29;
+  --surface: #1c2735;
+  --surface-2: #243244;
+  --field: #111822;
+  --ink: #f6f8fc;
+  --ink-2: #b6c4d6;
+  --ink-3: #8b9eb6;
+  --rule: #1d4a78;
+  --rule-soft: #26394f;
+  --signal: #4faef7;
+  --signal-soft: #17364f;
+  --due: #eaad3c;
+  --due-soft: #382d18;
+  --due-rule: #64501f;
+  --done: #4cc38a;
+  --done-soft: #17382f;
+  --done-rule: #26604b;
+  --alert: #ff8a78;
+  --alert-soft: #40222a;
+  --alert-rule: #713840;
+  --kind: #eaad3c;
+  --kind-soft: #382d18;
+}
+html[data-theme="light"] {
+  --on: #ffffff;
+  --paper: #eef3f9;
+  --surface: #ffffff;
+  --surface-2: #f1f6fb;
+  --field: #ffffff;
+  --ink: #161e29;
+  --ink-2: #4b5b70;
+  --ink-3: #5f7087;
+  --rule: #c0d1e3;
+  --rule-soft: #dce6f1;
+  --signal: #1b6bb2;
+  --signal-soft: #e0eefb;
+  --due: #95620a;
+  --due-soft: #fbf0d9;
+  --due-rule: #ecd6a6;
+  --done: #1f7350;
+  --done-soft: #dff2e9;
+  --done-rule: #b5dccb;
+  --alert: #b03a2b;
+  --alert-soft: #fbe5e1;
+  --alert-rule: #efc5bd;
+  --kind: #95620a;
+  --kind-soft: #fbf0d9;
+}
+/* things that were solid black on white become blue */
+html .btn:not(.ghost, .danger),
+html .navbtn[aria-current="true"],
+html .seg button[aria-pressed="true"],
+html .daypick button[aria-pressed="true"],
+html .lyb[aria-pressed="true"],
+html .logbtn:hover {
+  background: var(--signal);
+  border-color: var(--signal);
+  color: var(--on);
+}
+html .cal-d[data-today="1"] .cal-n {
+  background: var(--due);
+  color: var(--on);
+}
+html .dotcount,
+html .sitebtn[data-on="1"] {
+  color: var(--on);
+}
+html .navbtn[aria-current="true"] .dotcount {
+  background: var(--on);
+  color: var(--signal);
+}
+html .appkind-line {
+  color: var(--ink);
+}
+html .toast,
+html .wo-rest,
+html .chart-tip {
+  background: #1d4a78;
+  color: #f6f8fc;
+}
+html .wo-rest i {
+  background: #eaad3c;
+}
+/* gold for the training numbers and today's ring */
+html .wo-big,
+html .wo-day {
+  color: var(--due);
+}
+html .wo-cd[data-today] b {
+  box-shadow: inset 0 0 0 2px var(--due);
+}
+html .wo-chart .b[data-on="1"] {
+  fill: var(--due);
+}
+/* compound colours were picked for a light page: show a brighter match on charcoal, the saved colour stays as it is */
+html:not([data-theme="light"]) [style*="background:#27567F"] { background: #4faef7 !important; border-color: #4faef7 !important; }
+html:not([data-theme="light"]) [style*="background:#2C6349"] { background: #4cc38a !important; border-color: #4cc38a !important; }
+html:not([data-theme="light"]) [style*="background:#A8690F"] { background: #eaad3c !important; border-color: #eaad3c !important; }
+html:not([data-theme="light"]) [style*="background:#6B4A86"] { background: #b58ae6 !important; border-color: #b58ae6 !important; }
+html:not([data-theme="light"]) [style*="background:#93362A"] { background: #ff8a78 !important; border-color: #ff8a78 !important; }
+html:not([data-theme="light"]) [style*="background:#1F6E75"] { background: #3cc7d0 !important; border-color: #3cc7d0 !important; }
+html:not([data-theme="light"]) [style*="background:#7A5C22"] { background: #c9a56a !important; border-color: #c9a56a !important; }
+html:not([data-theme="light"]) [style*="background:#4A5F7A"] { background: #8fa9cc !important; border-color: #8fa9cc !important; }
+html:not([data-theme="light"]) [fill="#27567F"] { fill: #4faef7; }
+html:not([data-theme="light"]) [fill="#2C6349"] { fill: #4cc38a; }
+html:not([data-theme="light"]) [fill="#A8690F"] { fill: #eaad3c; }
+html:not([data-theme="light"]) [fill="#6B4A86"] { fill: #b58ae6; }
+html:not([data-theme="light"]) [fill="#93362A"] { fill: #ff8a78; }
+html:not([data-theme="light"]) [fill="#1F6E75"] { fill: #3cc7d0; }
+html:not([data-theme="light"]) [fill="#7A5C22"] { fill: #c9a56a; }
+html:not([data-theme="light"]) [fill="#4A5F7A"] { fill: #8fa9cc; }

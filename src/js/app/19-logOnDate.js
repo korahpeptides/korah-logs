@@ -34,10 +34,16 @@ function logOnDate(e, t, n, sl) {
 }
 function applyTheme() {
   const e = appData.settings.theme,
-    t =
-      "dark" === e ||
+    // b105: the personal app is Korah Color Punch (charcoal) unless Light was chosen since then ("paper")
+    t = !COMMUNITY
+      ? "paper" !== e
+      : "dark" === e ||
       ("system" === e && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.setAttribute("data-theme", t ? "dark" : "light");
+  if (!COMMUNITY) {
+    const m = document.querySelector('meta[name="theme-color"]');
+    m && (m.content = t ? "#161E29" : "#EEF3F9");
+  }
 }
 (document.addEventListener("click", (e) => {
   const t = e.target.closest(
