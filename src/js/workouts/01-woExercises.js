@@ -11,11 +11,11 @@ var WO_ICON =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M7 7v10M4.5 9v6M17 7v10M19.5 9v6M7 12h10M2.5 11v2M21.5 11v2"/></svg>';
 var WO_MUSCLES = ["Abdominals", "Abductors", "Adductors", "Biceps", "Calves", "Cardio", "Chest", "Forearms", "Full Body", "Glutes", "Hamstrings", "Lats", "Lower Back", "Neck", "Quadriceps", "Shoulders", "Traps", "Triceps", "Upper Back", "Other"];
 var WO_EQUIP = ["None", "Barbell", "Dumbbell", "Kettlebell", "Machine", "Cable", "Plate", "Band", "Other"];
-// type: wr weight and reps · r reps · s time · ds distance and time
-var WO_TYPES = { wr: "Weight and reps", r: "Reps only", s: "Time", ds: "Distance and time" };
+// type: wr weight and reps · r reps · s time · ds distance and time · wds weight, distance and time (b103)
+var WO_TYPES = { wr: "Weight and reps", r: "Reps only", s: "Time", ds: "Distance and time", wds: "Weight, distance and time" };
 // name | type | muscle | equipment
 var WO_LIST = [
-  "Ab Wheel|r|Abdominals|Other", "Arnold Press (Dumbbell)|wr|Shoulders|Dumbbell", "Back Extension (Hyperextension)|r|Lower Back|None",
+  "Ab Wheel|r|Abdominals|Other", "Arnold Press (Dumbbell)|wr|Shoulders|Dumbbell", "Back Extension (Hyperextension)|wr|Lower Back|None",
   "Back Extension (Machine)|wr|Lower Back|Machine", "Back Extension (Weighted Hyperextension)|wr|Lower Back|Plate",
   "Bench Press (Barbell)|wr|Chest|Barbell", "Bench Press (Dumbbell)|wr|Chest|Dumbbell", "Bench Press - Close Grip (Barbell)|wr|Triceps|Barbell",
   "Bent Over Row (Barbell)|wr|Upper Back|Barbell", "Bicep Curl (Barbell)|wr|Biceps|Barbell", "Bicep Curl (Cable)|wr|Biceps|Cable",
@@ -43,8 +43,8 @@ var WO_LIST = [
   "Seated Cable Row - Bar Grip|wr|Upper Back|Cable", "Seated Cable Row - V Grip (Cable)|wr|Upper Back|Cable", "Seated Calf Raise|wr|Calves|Machine",
   "Seated Incline Curl (Dumbbell)|wr|Biceps|Dumbbell", "Seated Leg Curl (Machine)|wr|Hamstrings|Machine", "Seated Shoulder Press (Machine)|wr|Shoulders|Machine",
   "Shrug (Barbell)|wr|Traps|Barbell", "Shrug (Dumbbell)|wr|Traps|Dumbbell", "Side Plank|s|Abdominals|None", "Single Arm Cable Row|wr|Upper Back|Cable",
-  "Single Leg Romanian Deadlift (Dumbbell)|wr|Hamstrings|Dumbbell", "Skullcrusher (Barbell)|wr|Triceps|Barbell", "Sled Push|ds|Quadriceps|Other",
-  "Sled Push (Duration)|ds|Quadriceps|Other", "Squat (Barbell)|wr|Quadriceps|Barbell", "Squat (Bodyweight)|r|Quadriceps|None", "Squat (Smith Machine)|wr|Quadriceps|Machine",
+  "Single Leg Romanian Deadlift (Dumbbell)|wr|Hamstrings|Dumbbell", "Skullcrusher (Barbell)|wr|Triceps|Barbell", "Sled Push|wds|Quadriceps|Other",
+  "Sled Push (Duration)|wds|Quadriceps|Other", "Squat (Barbell)|wr|Quadriceps|Barbell", "Squat (Bodyweight)|r|Quadriceps|None", "Squat (Smith Machine)|wr|Quadriceps|Machine",
   "Stair Machine|ds|Cardio|Machine", "Standing Calf Raise (Machine)|wr|Calves|Machine", "Step Up (Dumbbell)|wr|Quadriceps|Dumbbell", "Straight Arm Lat Pulldown (Cable)|wr|Lats|Cable",
   "Stretching|s|Full Body|None", "T Bar Row|wr|Upper Back|Machine", "Treadmill|ds|Cardio|Machine", "Triceps Dip|r|Triceps|None", "Triceps Extension (Machine)|wr|Triceps|Machine",
   "Triceps Pushdown|wr|Triceps|Cable", "Triceps Rope Pushdown|wr|Triceps|Cable", "Upright Row (Barbell)|wr|Shoulders|Barbell", "Walking|ds|Cardio|None",
@@ -142,7 +142,7 @@ function woSetCount(w) {
   }, 0);
 }
 function woFields(type) {
-  return { wr: ["w", "r"], r: ["r"], s: ["s"], ds: ["d", "s"] }[type] || ["w", "r"];
+  return { wr: ["w", "r"], r: ["r"], s: ["s"], ds: ["d", "s"], wds: ["w", "d", "s"] }[type] || ["w", "r"];
 }
 function woFieldName(k) {
   return { w: "lbs", r: "Reps", s: "Time", d: "Distance" }[k];
@@ -152,7 +152,7 @@ function woShow(k, v) {
 }
 function woSetText(s) {
   var p = [];
-  if (s.w != null) p.push(fmt(s.w, 2) + " lbs × " + (s.r == null ? "–" : fmt(s.r, 0)));
+  if (s.w != null) p.push(fmt(s.w, 2) + " lbs" + (s.r != null ? " × " + fmt(s.r, 0) : s.d != null || s.s ? "" : " × –"));
   else if (s.r != null) p.push(fmt(s.r, 0) + " reps");
   if (s.d != null) p.push("distance " + fmt(s.d, 2));
   if (s.s) p.push(woClock(s.s));

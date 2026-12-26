@@ -7,6 +7,7 @@ function woMyPlates() {
   return Array.isArray(p) ? p : [45, 35, 25, 10, 5, 2.5];
 }
 function woUsesPlates(name) {
+  if (woExercise(name).type !== "wr") return false;
   return ["Barbell", "Machine", "Plate", "Other"].indexOf(woExercise(name).equip) >= 0;
 }
 function woBarFor(name) {

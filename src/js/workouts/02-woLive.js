@@ -196,13 +196,13 @@ function woEditor() {
         '<div class="panel wo-ex" data-x="' + xi + '"><div class="wo-exh"><button class="wo-exn" data-a="open">' + esc(ex.n) + '</button><button class="btn ghost sm" data-a="menu" aria-label="Options for ' + esc(ex.n) + '">⋯</button></div>' +
           '<div class="wo-exopts"><button class="btn ghost sm" data-a="rest">Rest ' + (ex.rest ? woClock(ex.rest) : "off") + "</button>" + (!rout && f[0] === "w" && ex.sets.length && woUsesPlates(ex.n) ? '<button class="btn ghost sm" data-a="plates">Plates</button>' : "") + "</div>" +
           '<input class="wo-note" data-k="note" placeholder="Note" aria-label="Note for ' + esc(ex.n) + '" value="' + esc(ex.note) + '">' +
-          '<div class="wo-sets' + (rout ? " wo-rout" : "") + (f.length < 2 ? " wo-one" : "") + '"><div class="wo-row wo-hrow"><span>Set</span><span>Last time</span>' +
-          f.map(function (k) { return "<span>" + woFieldName(k) + "</span>"; }).join("") + "<span></span></div>" +
+          '<div class="wo-sets' + (rout ? " wo-rout" : "") + (f.length < 2 ? " wo-one" : f.length > 2 ? " wo-three" : "") + '"><div class="wo-row wo-hrow"><span>Set</span><span>Last time</span>' +
+          f.map(function (k) { return "<span>" + (f.length > 2 && k === "d" ? "Dist." : woFieldName(k)) + "</span>"; }).join("") + "<span></span></div>" +
           ex.sets
             .map(function (s, i) {
               return (
                 '<div class="wo-row" data-s="' + i + '" data-done="' + (s.done ? 1 : 0) + '"><button class="wo-n" data-a="type" data-t="' + (s.t || "") + '" title="Tap to mark as warm-up, drop set or failure">' + (s.t || i + 1) + "</button>" +
-                '<span class="wo-prev">' + (prev[i] ? esc(f.map(function (k) { return woShow(k, prev[i][k]) || "–"; }).join(" × ")) : "–") + "</span>" +
+                '<span class="wo-prev">' + (prev[i] ? esc(f.length > 2 ? f.map(function (k) { return woShow(k, prev[i][k]); }).filter(Boolean).join(" · ") || "–" : f.map(function (k) { return woShow(k, prev[i][k]) || "–"; }).join(" × ")) : "–") + "</span>" +
                 f
                   .map(function (k) {
                     var h = woHint(ex, i, k, prev);
@@ -264,7 +264,7 @@ function woFillSet(doc, xi, si) {
     }
   });
   return woFields(woExercise(ex.n).type).some(function (k) {
-    return s[k] != null && (k !== "w" || s.r != null);
+    return s[k] != null && (k !== "w" || s.r != null || woExercise(ex.n).type !== "wr");
   });
 }
 function woEditorClick(e) {

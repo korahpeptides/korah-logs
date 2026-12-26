@@ -1,5 +1,10 @@
 # Changelog
 
+## b103 — 2026-12-26
+Workouts: Sled Push now has a weight box, next to distance and time. Fill in whichever you use; any one of them is enough to tick a set. "Weight, distance and time" can also be chosen for your own exercises. If past sled sets have the weight saved as a distance, tap the exercise name: a button there moves it to the weight on every past set, after keeping a safety copy.
+
+Back Extension (Hyperextension) now has a weight box too. Past sets that say something like 1530 reps can be split into 15 reps and 30 lbs the same way, from a button when you tap the exercise name. Personal tracker only.
+
 ## b102 — 2026-12-26
 Workouts: plate calculator. Tap a weight box and a "Plates for set N" button appears under it, or use the Plates button at the top of the exercise. It draws one side of the bar, lists the plates for each side (fewest plates possible), and can put the weight into the set. Choose which plates your gym has and what the bar or sled weighs; the bar is remembered for each exercise. Barbell exercises start with a 45 lb bar, machines with none. If a weight can't be made with your plates, it shows the closest one below. Dumbbell, cable, band and bodyweight exercises don't show it. Personal tracker only.
 

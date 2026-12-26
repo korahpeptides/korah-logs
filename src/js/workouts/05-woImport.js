@@ -159,7 +159,7 @@ function woAddOwn(list) {
   Object.keys(seen).forEach(function (n) {
     var k = seen[n], type = k.w ? "wr" : k.r ? "r" : k.d ? "ds" : "s", known = WO_BY_NAME[n];
     if (appData.woExercises.some(function (x) { return x.name === n; })) return;
-    if (known && (!k.w || known.type === "wr")) return;
+    if (known && (!k.w || woFields(known.type).indexOf("w") >= 0)) return;
     var g = known || woGuess(n);
     appData.woExercises.push({ id: newId(), name: n, type: type, muscle: g.muscle, equip: g.equip });
   });

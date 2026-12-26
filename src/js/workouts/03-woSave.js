@@ -227,7 +227,7 @@ function woExerciseForm(name) {
     s = woSessions(name);
   openForm(
     name,
-    '<p class="muted" style="margin-top:0">' + esc(x.muscle) + " · " + esc(x.equip === "None" ? "No equipment" : x.equip) + " · done " + s.length + " time" + (s.length === 1 ? "" : "s") + "</p>" +
+    woPastNote(x, s) + '<p class="muted" style="margin-top:0">' + esc(x.muscle) + " · " + esc(x.equip === "None" ? "No equipment" : x.equip) + " · done " + s.length + " time" + (s.length === 1 ? "" : "s") + "</p>" +
       (s.length
         ? s
             .slice(0, 40)
@@ -245,4 +245,71 @@ function woExerciseForm(name) {
   b && b.addEventListener("click", function () {
     woOwnForm(x);
   });
+  var mv = qs("#wx-move");
+  mv && mv.addEventListener("click", function () {
+    woFixPast(name, "Move the distance to the weight on every past " + name + " set that has no weight?", function (t) {
+      var hit = t.d && t.w == null;
+      if (hit) {
+        t.w = t.d;
+        delete t.d;
+      }
+      if (t.hd && t.hw == null) {
+        t.hw = t.hd;
+        delete t.hd;
+      }
+      return hit;
+    });
+  });
+  var sp = qs("#wx-split");
+  sp && sp.addEventListener("click", function () {
+    woFixPast(name, "Split the run-together numbers into reps and lbs on every past " + name + " set?", function (t) {
+      if (t.hw == null && t.hr >= 1000 && woRunTogether({ r: t.hr })) {
+        t.hw = t.hr % 100;
+        t.hr = Math.floor(t.hr / 100);
+      }
+      if (!woRunTogether(t)) return false;
+      t.w = t.r % 100;
+      t.r = Math.floor(t.r / 100);
+      return true;
+    });
+  });
+}
+// b103: before Sled Push had a weight box, the weight could only be typed as a distance (Hevy has no box for it either)
+function woPastNote(x, sess) {
+  var v = {}, odd = null;
+  // reps like 1530 typed when the exercise had no weight box: 15 reps, 30 lbs
+  if (x.type === "wr") {
+    sess.forEach(function (h) { h.sets.forEach(function (y) { if (!odd && woRunTogether(y)) odd = y.r; }); });
+    return odd
+      ? '<div class="note" style="display:block;margin:0 0 14px"><p style="margin:0 0 8px">Some past sets say ' + odd + " reps, which looks like " + Math.floor(odd / 100) + " reps and " + (odd % 100) + ' lbs run together.</p><button class="btn sm" id="wx-split">Split into reps and lbs</button></div>'
+      : "";
+  }
+  if (x.type !== "wds") return "";
+  sess.forEach(function (h) {
+    h.sets.forEach(function (y) { if (y.d && y.w == null) v[y.d] = 1; });
+  });
+  var n = Object.keys(v);
+  return n.length
+    ? '<div class="note" style="display:block;margin:0 0 14px"><p style="margin:0 0 8px">Your past sets have ' + esc(n.slice(0, 3).join(", ")) + (n.length > 3 ? " and more" : "") + ' saved as the distance. If that was really the weight, move it.</p><button class="btn sm" id="wx-move">It was the weight in lbs</button></div>'
+    : "";
+}
+// corrects every past set of one exercise (history, routines and the live workout), after keeping a safety copy
+async function woFixPast(name, ask, fix) {
+  if (!confirm(ask + " A safety copy is kept first.")) return;
+  if (!(await snapBefore("before correcting " + name))) return;
+  var L = woLive(), n = 0;
+  appData.workouts.concat(appData.woRoutines, L ? [L] : []).forEach(function (w) {
+    var past = !w.t0 && !!w.start;
+    (w.ex || []).forEach(function (y) {
+      if (y.n !== name) return;
+      y.sets.forEach(function (t) {
+        if (fix(t) && past) n++;
+      });
+    });
+  });
+  L && woLiveSave(L);
+  saveData();
+  closeForm();
+  redrawPage(1);
+  toast("Corrected " + n + " past sets.");
 }

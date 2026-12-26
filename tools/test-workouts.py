@@ -74,6 +74,27 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
     check("finish: only ticked sets saved", [len(x["sets"]) for x in s["ex"]] == [2, 1] and "done" not in s["ex"][0]["sets"][0] and J("woLive()") is None, s)
     check("finish: note shown as text, not code", "<b>good</b>" in pg.inner_text("#view"))
     check("finish: routine updated when asked", J("appData.woRoutines.find(r=>r.name==='Pull').ex.map(x=>x.sets.length)") == [3, 1, 1, 3])
+    # sled push: weight, distance and time
+    J("woStart('Sled',[{n:'Sled Push',sets:[{},{}]}])")
+    check("sled: weight, distance and time boxes", J("[...document.querySelectorAll('.wo-row[data-s=\"0\"] input')].map(x=>x.dataset.k)") == ["w", "d", "s"])
+    check("sled: no plate calculator, fits a phone", not pg.query_selector(".wo-ex [data-a=plates]") and not J("document.documentElement.scrollWidth>innerWidth+1"))
+    check("sled: old distance still shown as last time", "180" in pg.inner_text(r0 + " .wo-prev"))
+    pg.click("[data-a=open]"); pg.click("#wx-move"); pg.wait_for_function("appData.workouts.some(w=>w.ex.some(x=>x.n==='Sled Push'&&x.sets[0].w===180))")
+    check("sled: past distance moved to weight, time kept", J("appData.workouts.find(x=>x.title==='Push').ex[1].sets[0]") == {"w": 180, "s": 65} and J("appData.woRoutines.find(x=>x.name==='Push').ex[1].sets[0]") == {"w": 180, "s": 65})
+    check("sled: weight now suggested", pg.get_attribute(r0 + " [data-k=w]", "placeholder") == "180" and not pg.get_attribute(r0 + " [data-k=d]", "placeholder"))
+    pg.fill(".wo-ex[data-x='0'] [data-s='1'] [data-k=w]", "200"); pg.click(".wo-ex[data-x='0'] [data-s='1'] [data-a=tick]")
+    check("sled: ticks and reads as text", J("woLive().ex[0].sets[1].done") == 1 and J("woSetText({w:200,s:65})") == "200 lbs · 1:05")
+    J("(woRestStop(),woLiveSave(null),ui.woOpen=appData.workouts[appData.workouts.length-1].id,redrawPage())")
+    # back extension: weight box, and 1530 reps split into 15 x 30
+    J("""(()=>{const n='Back Extension (Hyperextension)',o=[{r:1530},{r:1530}];
+      appData.workouts.push({id:'bx',title:'Upper',start:'2026-11-20T10:00',end:'2026-11-20T11:00',ex:[{n,sets:o.map(x=>({...x}))}]});
+      appData.woRoutines.push({id:'bxr',name:'Upper',order:9,ex:[{n,sets:o.map(x=>({...x}))}]});
+      woStart('Upper',woAsHints(appData.woRoutines.find(x=>x.id==='bxr').ex),'bxr')})()""")
+    check("back extension: weight and reps boxes", J("[...document.querySelectorAll('.wo-row[data-s=\"0\"] input')].map(x=>x.dataset.k)") == ["w", "r"])
+    pg.click("[data-a=open]"); pg.click("#wx-split"); pg.wait_for_function("appData.workouts.find(x=>x.id==='bx').ex[0].sets[1].w===30")
+    check("back extension: history and routine split", J("[appData.workouts.find(x=>x.id==='bx').ex[0].sets,appData.woRoutines.find(x=>x.id==='bxr').ex[0].sets]") == [[{"r": 15, "w": 30}] * 2] * 2)
+    check("back extension: 30 x 15 now suggested", pg.inner_text(r0 + " .wo-prev") == "30 × 15" and pg.get_attribute(r0 + " [data-k=w]", "placeholder") == "30")
+    J("(woLiveSave(null),appData.workouts=appData.workouts.filter(x=>x.id!=='bx'),appData.woRoutines=appData.woRoutines.filter(x=>x.id!=='bxr'),ui.woOpen=appData.workouts[appData.workouts.length-1].id,redrawPage())")
     # plate calculator
     P = lambda t, b, p="[45,35,25,10,5,2.5]": J(f"(()=>{{const x=woLoad({t},{b},{p});return [x.list,x.total,x.exact]}})()")
     check("plates: 270 with no bar", P(270, 0) == [[45, 45, 45], 270, True])
