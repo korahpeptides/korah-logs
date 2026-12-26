@@ -1,5 +1,8 @@
 # Changelog
 
+## b102 — 2026-12-26
+Workouts: plate calculator. Tap a weight box and a "Plates for set N" button appears under it, or use the Plates button at the top of the exercise. It draws one side of the bar, lists the plates for each side (fewest plates possible), and can put the weight into the set. Choose which plates your gym has and what the bar or sled weighs; the bar is remembered for each exercise. Barbell exercises start with a 45 lb bar, machines with none. If a weight can't be made with your plates, it shows the closest one below. Dumbbell, cable, band and bodyweight exercises don't show it. Personal tracker only.
+
 ## b101 — 2026-12-26
 New Workouts tab, in the personal tracker only.
 

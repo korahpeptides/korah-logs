@@ -210,6 +210,11 @@ function woOwnForm(x, done, name) {
         });
       });
       L && woLiveSave(L);
+      var bars = appData.settings.woBars;
+      if (bars && bars[old] != null) {
+        bars[n] = bars[old];
+        delete bars[old];
+      }
     }
     saveData();
     closeForm();

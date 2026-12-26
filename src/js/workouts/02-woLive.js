@@ -194,7 +194,7 @@ function woEditor() {
     el.appendChild(
       htmlEl(
         '<div class="panel wo-ex" data-x="' + xi + '"><div class="wo-exh"><button class="wo-exn" data-a="open">' + esc(ex.n) + '</button><button class="btn ghost sm" data-a="menu" aria-label="Options for ' + esc(ex.n) + '">⋯</button></div>' +
-          '<div class="wo-exopts"><button class="btn ghost sm" data-a="rest">Rest ' + (ex.rest ? woClock(ex.rest) : "off") + "</button></div>" +
+          '<div class="wo-exopts"><button class="btn ghost sm" data-a="rest">Rest ' + (ex.rest ? woClock(ex.rest) : "off") + "</button>" + (!rout && f[0] === "w" && ex.sets.length && woUsesPlates(ex.n) ? '<button class="btn ghost sm" data-a="plates">Plates</button>' : "") + "</div>" +
           '<input class="wo-note" data-k="note" placeholder="Note" aria-label="Note for ' + esc(ex.n) + '" value="' + esc(ex.note) + '">' +
           '<div class="wo-sets' + (rout ? " wo-rout" : "") + (f.length < 2 ? " wo-one" : "") + '"><div class="wo-row wo-hrow"><span>Set</span><span>Last time</span>' +
           f.map(function (k) { return "<span>" + woFieldName(k) + "</span>"; }).join("") + "<span></span></div>" +
@@ -225,6 +225,7 @@ function woEditor() {
   if (live) el.appendChild(htmlEl('<button class="btn danger" data-a="discard">Discard workout</button>'));
   if (rout && doc.id) el.appendChild(htmlEl('<button class="btn danger" data-a="delrout">Delete routine</button>'));
   el.addEventListener("input", woEditorInput);
+  el.addEventListener("focusin", woPlateFocus);
   el.addEventListener("click", woEditorClick);
   return el;
 }
@@ -314,6 +315,10 @@ function woEditorClick(e) {
   if (a === "open") return woExerciseForm(ex.n);
   if (a === "menu") return woExMenu(doc, xi);
   if (a === "rest") return woRestForm(ex);
+  if (a === "plates") {
+    var ph = b.closest("[data-ps-for]");
+    return woPlateForm(xi, ph ? +ph.dataset.psFor : null);
+  }
   if (a === "type") {
     var order = ["", "W", "D", "F"],
       s0 = ex.sets[si];

@@ -41,3 +41,16 @@ input.wo-note:focus{padding:4px 8px;background:var(--field)}
 .wo-rest .wo-rest-t{flex:1;white-space:nowrap}
 .wo-rest b{font-family:var(--mono);font-size:19px;margin-left:4px}
 @media (max-width:860px){.wo-rest{bottom:calc(76px + env(safe-area-inset-bottom))}.wo-edit{padding-bottom:60px}}
+.wo-exopts{display:flex;gap:8px}
+.wo-phelp{display:flex;justify-content:center;padding:2px 0 6px}
+.wo-ptop{display:grid;grid-template-columns:64px minmax(0,1fr) 64px;gap:8px}
+.wo-ptop input{text-align:center;font-family:var(--mono);font-size:22px;font-weight:600}
+.wo-plates{display:block;width:100%;max-height:150px;margin:14px 0 4px}
+.wo-plates .b{fill:var(--ink-3)}
+.wo-plates .c{fill:var(--ink-2)}
+.wo-plates .p{fill:var(--signal)}
+.wo-plates .pt{fill:var(--surface);font:600 12px var(--mono);text-anchor:middle}
+.wo-plates .bt{fill:var(--ink-2);font:500 13px var(--mono);text-anchor:middle}
+.wo-pline{text-align:center;font-size:17px;margin:4px 0 14px}
+.wo-pchips .chip[aria-pressed=true]{background:var(--signal);border-color:var(--signal);color:var(--surface)}
+input.wo-pbar{width:84px;text-align:center;font-size:16px}
