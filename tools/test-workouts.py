@@ -123,9 +123,25 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
     check("delete: gone and marked for sync", J("appData.workouts.length") == 3 and J(f"!!appData._del['{s['id']}']"))
     m = J("(()=>{const o=emptyData();o.workouts=[{id:'zz',title:'Other phone',start:'2026-11-20T10:00',end:'2026-11-20T11:00',ex:[],_m:5}];return mergeData(appData,o).workouts.length})()")
     check("sync: workouts from two devices are joined", m == 4)
-    for v in ["routines", "history", "exercises"]:
+    for v in ["routines", "progress", "calendar", "history", "exercises"]:
         J(f"ui.woOpen=null;ui.woView='{v}';redrawPage()")
         check(f"{v}: no sideways scroll at 390", not J("document.documentElement.scrollWidth>innerWidth+1"))
+    # progress and calendar, with today pinned to Sat 2026-11-28
+    J("""(()=>{window.__D=Date;const F=new __D('2026-11-28T12:00').getTime();Date=class extends __D{constructor(...a){a.length?super(...a):super(F)}static now(){return F}};
+      window.__k=appData.workouts;const mk=(id,s,m,sets)=>({id,title:id,start:s,end:localDateTime(new __D(new __D(s).getTime()+m*6e4)),ex:[{n:'Face Pull',sets}]});
+      appData.workouts=[mk('A','2026-11-22T00:10',60,[{w:10,r:10}]),mk('B','2026-11-26T23:30',90,[{w:5,r:4},{r:1530}]),mk('C','2026-11-26T08:00',30,[{r:6}]),mk('D','2026-11-21T10:00',45,[{w:1,r:1}]),mk('E','2026-11-04T10:00',45,[{w:1,r:1}])];
+      ui.woOpen=null;ui.woView='progress';redrawPage()})()""")
+    wk = J("woWeeks(12)")
+    check("progress: 12 weeks, Sunday to Saturday, midnight finish kept in its week", len(wk) == 12 and wk[-1] == {"week": "2026-11-22", "n": 3, "mins": 180, "vol": 120, "reps": 35, "odd": 1} and wk[-2]["n"] == 1, wk[-2:])
+    check("streak and rest days", J("woStreak()") == {"weeks": 2, "rest": 2}, J("woStreak()"))
+    pg.click("[data-om=vol]"); check("progress: volume", pg.inner_text(".wo-big") == "120 lbs")
+    pg.click("[data-wk='10']"); check("progress: tap a bar", pg.inner_text(".wo-big") == "1 lbs")
+    pg.select_option("#wo-range", "0"); check("progress: all time starts at the first week", J("document.querySelectorAll('.wo-chart .b').length") == 4)
+    pg.click("[data-wv=calendar]")
+    check("calendar: November starts on a Sunday, two on one day", J("document.querySelectorAll('.wo-cal')[0].querySelectorAll('.wo-cd').length") == 30 and pg.inner_text("[data-cd='2026-11-26'] small") == "C +1")
+    pg.click("[data-cd='2026-11-26']"); pg.click("[data-od=B]"); check("calendar: opens the workout", pg.inner_text("#view h1") == "B")
+    J("ui.woOpen=null;redrawPage()"); pg.click("[data-cv=year]"); check("calendar: year view", J("document.querySelectorAll('.wo-dots [data-on]').length") == 4 and not J("document.documentElement.scrollWidth>innerWidth+1"))
+    J("(()=>{Date=__D;appData.workouts=__k;ui.woCal='month';redrawPage()})()")
     if len(sys.argv) > 1:
         R = list(csv.DictReader(open(sys.argv[1], encoding="utf-8-sig")))
         J("appData=emptyData();redrawPage()")

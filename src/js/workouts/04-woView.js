@@ -25,12 +25,12 @@ function woView() {
   el.appendChild(
     htmlEl(
       '<div class="seg wo-seg">' +
-        [["routines", "Routines"], ["history", "History"], ["exercises", "Exercises"]]
+        [["routines", "Routines"], ["progress", "Progress"], ["calendar", "Calendar"], ["history", "History"], ["exercises", "Exercises"]]
           .map(function (x) { return '<button data-wv="' + x[0] + '" aria-pressed="' + (v === x[0]) + '">' + x[1] + "</button>"; })
           .join("") + "</div>",
     ),
   );
-  el.appendChild(v === "history" ? woHistory() : v === "exercises" ? woExercisesPage() : woRoutinesPage());
+  el.appendChild(v === "history" ? woHistory() : v === "progress" ? woProgressPage() : v === "calendar" ? woCalendarPage() : v === "exercises" ? woExercisesPage() : woRoutinesPage());
   var file = htmlEl('<input type="file" id="wo-file" accept=".csv,text/csv" multiple hidden>');
   file.addEventListener("change", woImportPick);
   el.appendChild(file);

@@ -1,5 +1,8 @@
 # Changelog
 
+## b104 — 2026-12-26
+Workouts: two new pages. **Progress** has a bar for each week showing duration, volume or reps over the last 3 months, the last year or all time; tap a bar to see that week. **Calendar** marks each training day with the workout's name; tap a day to open it. A Year view shows the whole year as dots. Both show your week streak, rest days since the last workout and total workouts. Weeks run Sunday to Saturday. Personal tracker only.
+
 ## b103 — 2026-12-26
 Workouts: Sled Push now has a weight box, next to distance and time. Fill in whichever you use; any one of them is enough to tick a set. "Weight, distance and time" can also be chosen for your own exercises. If past sled sets have the weight saved as a distance, tap the exercise name: a button there moves it to the weight on every past set, after keeping a safety copy.
 
