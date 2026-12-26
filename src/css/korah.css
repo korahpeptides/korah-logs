@@ -1,5 +1,5 @@
 /*! © 2026 Korah Peptides. All rights reserved. */
-/* b105, personal build only: Korah "Color Punch" colours. Loaded last, so it replaces the colours in base.css.
+/* b105, both builds: Korah "Color Punch" colours. Loaded last, so it replaces the colours in base.css.
    Charcoal #161E29, blue #4FAEF7, gold #EAAD3C, white #F6F8FC, dark blue lines #1D4A78.
    Gold is also the "due" and "below target" colour, so it is not used for plain numbers in Labs. */
 html:root {
@@ -25,8 +25,6 @@ html:root {
   --alert: #ff8a78;
   --alert-soft: #40222a;
   --alert-rule: #713840;
-  --kind: #eaad3c;
-  --kind-soft: #382d18;
 }
 html[data-theme="light"] {
   --on: #ffffff;
@@ -50,8 +48,6 @@ html[data-theme="light"] {
   --alert: #b03a2b;
   --alert-soft: #fbe5e1;
   --alert-rule: #efc5bd;
-  --kind: #95620a;
-  --kind-soft: #fbf0d9;
 }
 /* things that were solid black on white become blue */
 html .btn:not(.ghost, .danger),

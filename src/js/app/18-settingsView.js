@@ -21,18 +21,11 @@ function settingsView() {
     e.appendChild(a));
   const r = htmlEl('<div class="grid2"></div>'),
     c = htmlEl(
-      `<div class="panel"><h2>Appearance and units</h2><div class="pbody">\n    <div class="field"><label>Theme</label><div class="seg" id="s-theme">\n      ${(COMMUNITY
-        ? [
-            ["system", "Match system"],
-            ["light", "Light"],
-            ["dark", "Dark"],
-          ]
-        : [
-            ["dark", "Korah Color Punch"],
-            ["paper", "Light"],
-          ]
-      )
-        .map(([e, t]) => `<button data-t="${e}" aria-pressed="${COMMUNITY ? n.theme === e : ("paper" === n.theme) === ("paper" === e)}">${t}</button>`)
+      `<div class="panel"><h2>Appearance and units</h2><div class="pbody">\n    <div class="field"><label>Theme</label><div class="seg" id="s-theme">\n      ${[
+        ["dark", "Korah Color Punch"],
+        ["paper", "Light"],
+      ]
+        .map(([e, t]) => `<button data-t="${e}" aria-pressed="${isLightTheme() === ("paper" === e)}">${t}</button>`)
         .join(
           "",
         )}</div></div>\n    <div class="field"><label>Clock</label><div class="seg" id="s-clock">\n      ${[

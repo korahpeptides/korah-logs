@@ -32,18 +32,17 @@ function logOnDate(e, t, n, sl) {
     noUnitsNote(a, r, n) || (c ? newVialNote(r) : "")
   );
 }
+// b105: Korah Color Punch (charcoal) is the look; "paper" is Light. A community member who had picked
+// the old Light keeps a light page. In the personal app the old Light also became Color Punch.
+function isLightTheme() {
+  const e = appData.settings.theme;
+  return "paper" === e || (COMMUNITY && "light" === e);
+}
 function applyTheme() {
-  const e = appData.settings.theme,
-    // b105: the personal app is Korah Color Punch (charcoal) unless Light was chosen since then ("paper")
-    t = !COMMUNITY
-      ? "paper" !== e
-      : "dark" === e ||
-      ("system" === e && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
-  document.documentElement.setAttribute("data-theme", t ? "dark" : "light");
-  if (!COMMUNITY) {
-    const m = document.querySelector('meta[name="theme-color"]');
-    m && (m.content = t ? "#161E29" : "#EEF3F9");
-  }
+  const e = isLightTheme(),
+    t = document.querySelector('meta[name="theme-color"]');
+  document.documentElement.setAttribute("data-theme", e ? "light" : "dark");
+  t && (t.content = e ? "#EEF3F9" : "#161E29");
 }
 (document.addEventListener("click", (e) => {
   const t = e.target.closest(
