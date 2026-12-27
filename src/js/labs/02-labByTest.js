@@ -76,6 +76,7 @@ function labByTest(tests) {
   return wrap;
 }
 function labTable(tests, draws) {
+  draws = draws.slice().reverse(); // newest draw in the first column (b108)
   var head =
     '<tr><th class="lab-stick">Test</th>' +
     draws
