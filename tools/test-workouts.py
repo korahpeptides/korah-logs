@@ -190,6 +190,22 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
     lp.evaluate("ui.tab='stock';redrawPage()"); lp.reload(); lp.wait_for_timeout(300); check("lock: opening the app again lands on the workout", lp.query_selector(".wo-now") is not None)
     lp.evaluate("woLiveSave(null)"); lp.goto(base + "/?x#workout"); lp.wait_for_timeout(300); check("lock: old notification after finishing opens Workouts", lp.evaluate("ui.tab==='workouts'&&!ui.woOpen&&!location.hash"))
     lp.evaluate(HIDE, "hidden"); lp.wait_for_timeout(200); check("lock: nothing shown with no workout", lp.evaluate(NOTES) == [])
+    # finishing (b111): minutes and name
+    lp.evaluate(HIDE, "visible")
+    GO = "h=>{woStart('Legs 2',[{n:'Face Pull',note:'',rest:0,sets:[{hw:25,hr:15},{hw:25,hr:15}]}]);const L=woLive();L.t0-=h*36e5;L.start=localDateTime(new Date(L.t0));woLiveSave(L);ui.tab='workouts';redrawPage()}"
+    lp.evaluate(GO, 16); lp.click(".wo-card [data-a=tick]")
+    check("finish: opened the night before, clock starts at the first set", lp.evaluate("Date.now()-woLive().t0<5000&&woLive().start===localDateTime(new Date(woLive().t0))"))
+    check("finish: name at the top can't be typed over", lp.query_selector("#wo-title") is None and "Legs 2" in lp.inner_text(".wo-title"))
+    lp.evaluate("(()=>{const L=woLive();L.t0-=5*36e5;L.start=localDateTime(new Date(L.t0));L.last=L.t0+40*6e4;woLiveSave(L)})()"); lp.click("[data-a=finish]")
+    check("finish: left open after the last set, minutes stop there", lp.input_value("#wf-m") == "40", lp.input_value("#wf-m"))
+    check("finish: no box selected, name shown as text", lp.evaluate("document.activeElement===document.body") and not lp.is_visible("#wf-t") and "Legs 2" in lp.inner_text("#wf-name"))
+    lp.click("#wf-ren"); lp.fill("#wf-t", "Legs 3"); lp.click("#wf-save"); check("finish: Rename still works", lp.evaluate("appData.workouts.at(-1).title") == "Legs 3")
+    lp.evaluate(GO, 16); lp.evaluate("(()=>{const L=woLive();L.ex[0].sets[0]={w:25,r:15,done:1};woLiveSave(L);redrawPage()})()"); lp.click("[data-a=finish]")
+    check("finish: over 4 hours asks for the real time", lp.input_value("#wf-m") == "" and lp.is_visible("#wf-s"))
+    if os.environ.get("SHOT"): lp.screenshot(path=os.environ["SHOT"])
+    lp.click("#wf-save"); check("finish: and won't save without it", lp.evaluate("!!woLive()"))
+    lp.fill("#wf-s", "2026-12-27T10:55"); lp.fill("#wf-m", "50"); lp.click("#wf-save")
+    check("finish: saved with the corrected day and length", lp.evaluate("(w=>[w.start,w.end,w.title])(appData.workouts.at(-1))") == ["2026-12-27T10:55", "2026-12-27T11:45", "Legs 2"])
     # rest alert (b110): the Worker and the push service are stood in for; tools/test-rest.mjs checks the Worker
     posts = []
     def rest(r):

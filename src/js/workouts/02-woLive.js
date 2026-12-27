@@ -1,5 +1,6 @@
 /* ---------- the workout being done now (this device only) ---------- */
 var WO_LIVE_KEY = "workouts:live",
+  WO_IDLE = 30 * 6e4,
   woLiveMem = null,
   woLiveRead = false,
   woAudio = null,
@@ -38,6 +39,20 @@ function woStart(title, ex, routineId) {
   ui.woOpen = "live";
   ui.woX = ui.woS = null;
   redrawPage();
+}
+
+// b111: a routine opened long before training (the night before, say) must not count those hours or land on that day.
+// The clock starts over at the first finished set if the workout had been open for over 30 minutes.
+// L.last = when the latest set was finished, so a workout left open afterwards doesn't keep counting either.
+function woClockFix(L) {
+  if (L.mode !== "live") return;
+  var now = Date.now(),
+    any = L.ex.some(function (x) { return x.sets.some(function (s) { return s.done; }); });
+  if (!any && now - L.t0 > WO_IDLE) {
+    L.t0 = now;
+    L.start = localDateTime(new Date(now));
+  }
+  L.last = now;
 }
 
 /* ---------- rest timer: kept as an end time, so it is right even after the phone was locked ---------- */
@@ -174,7 +189,7 @@ function woEditor() {
     el = htmlEl('<div class="stack wo-edit"></div>');
   var top = htmlEl(
     '<div class="wo-top"><button class="btn ghost sm" data-a="back">' + (live ? "Hide" : "Cancel") + "</button>" +
-      (live ? '<span class="wo-title"><input id="wo-title" aria-label="Workout name" value="' + esc(doc.title) + '"><span class="wo-clock" data-woclock>' + woClock((Date.now() - doc.t0) / 1000) + "</span></span>" : '<b class="wo-clock">' + (rout ? (doc.id ? "Edit routine" : "New routine") : "Edit workout") + "</b>") +
+      (live ? '<span class="wo-title"><b>' + esc(doc.title) + '</b><span class="wo-clock" data-woclock>' + woClock((Date.now() - doc.t0) / 1000) + "</span></span>" : '<b class="wo-clock">' + (rout ? (doc.id ? "Edit routine" : "New routine") : "Edit workout") + "</b>") +
       '<button class="btn sm" data-a="finish">' + (live ? "Finish" : "Save") + "</button></div>",
   );
   el.appendChild(top);
@@ -364,6 +379,7 @@ function woEditorClick(e) {
       ui.woS = si;
     } else {
       if (!woFillSet(doc, xi, si)) return toast("Type what you did for this set first.");
+      woClockFix(doc);
       s.done = 1;
       woFocusNext(doc, xi);
       woRestStart(ex.rest);

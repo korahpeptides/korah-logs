@@ -35,7 +35,10 @@ function woFinishForm() {
   var L = woLive(),
     ex = woCleanEx(L.ex, true),
     left = woSetCount(L) - woSetCount({ ex: ex }),
-    mins = Math.max(1, Math.round((Date.now() - L.t0) / 6e4)),
+    // left open for over 30 minutes after the last set: count up to that set
+    end = L.last && Date.now() - L.last > WO_IDLE ? L.last : Date.now(),
+    mins = Math.max(1, Math.round((end - L.t0) / 6e4)),
+    odd = mins > 240,
     rt = (appData.woRoutines || []).find(function (x) {
       return x.id === L.routineId;
     });
@@ -45,15 +48,27 @@ function woFinishForm() {
     "Finish workout",
     '<div class="lab-counts" style="margin:0 0 14px"><span><b>' + woSetCount({ ex: ex }) + "</b> sets</span><span><b>" + fmt(woVolume({ ex: ex }), 0) + "</b> lbs</span></div>" +
       (left ? '<div class="note warn" style="margin-bottom:12px">' + left + " set" + (left === 1 ? " is" : "s are") + " not ticked and will be left out.</div>" : "") +
-      '<div class="fgrid"><div class="field"><label for="wf-t">Name</label><input id="wf-t" value="' + esc(L.title) + '"></div><div class="field"><label for="wf-m">Minutes</label><input id="wf-m" inputmode="numeric" value="' + mins + '"></div></div>' +
+      '<div class="spread" id="wf-name" style="margin-bottom:12px"><b>' + esc(L.title) + '</b><button class="btn ghost sm" id="wf-ren">Rename</button></div>' +
+      '<div class="field" id="wf-tbox" style="display:none"><label for="wf-t">Name</label><input id="wf-t" value="' + esc(L.title) + '"></div>' +
+      (odd ? '<div class="note warn" style="margin-bottom:12px">This has been open since ' + esc(fullDate(L.start.slice(0, 10))) + ", " + esc(clockTime(new Date(L.start))) + '. Set when you really started and how long you trained.</div><div class="field"><label for="wf-s">Started</label><input type="datetime-local" id="wf-s" value="' + esc(L.start) + '"></div>' : "") +
+      '<div class="field"><label for="wf-m">Minutes</label><input id="wf-m" inputmode="numeric" value="' + (odd ? "" : mins) + '"' + (odd ? ' placeholder="How long you trained"' : "") + "></div>" +
       '<div class="field"><label for="wf-n">Notes</label><textarea id="wf-n">' + esc(L.notes || "") + "</textarea></div>" +
       (changed ? '<label class="check"><input type="checkbox" id="wf-r"><span>Also change the routine “' + esc(rt.name) + "” to match today's exercises, sets and rest times</span></label>" : ""),
     '<button class="btn ghost" data-close>Keep going</button><button class="btn" id="wf-save">Save workout</button>',
   );
+  // openForm puts the cursor in the first box; here that invites an accidental change
+  document.activeElement && document.activeElement.blur();
+  qs("#wf-ren").addEventListener("click", function () {
+    qs("#wf-name").style.display = "none";
+    qs("#wf-tbox").style.display = "";
+    qs("#wf-t").focus();
+  });
   qs("#wf-save").addEventListener("click", function () {
+    if (odd && !(woNum(qs("#wf-m").value) > 0)) return toast("Type how many minutes you trained.");
     var m = woNum(qs("#wf-m").value) || mins,
+      start = (odd && qs("#wf-s").value) || L.start,
       up = qs("#wf-r"),
-      w = { id: newId(), title: qs("#wf-t").value.trim() || "Workout", start: L.start, end: localDateTime(new Date(new Date(L.start).getTime() + m * 6e4)), ex: ex };
+      w = { id: newId(), title: qs("#wf-t").value.trim() || "Workout", start: start, end: localDateTime(new Date(new Date(start).getTime() + m * 6e4)), ex: ex };
     if (qs("#wf-n").value.trim()) w.notes = qs("#wf-n").value.trim();
     if (up && up.checked) rt.ex = woCleanEx(L.ex, false);
     appData.workouts.push(w);

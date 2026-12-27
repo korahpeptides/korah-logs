@@ -1,5 +1,8 @@
 # Changelog
 
+## b111 — 2026-12-27
+Workouts: **minutes.** If a routine was opened more than 30 minutes before the first finished set, the clock and the date start from that set. If a workout is left open for more than 30 minutes after the last set, the minutes stop at that set. If it still comes to over 4 hours, Finish shows when it was opened and asks for the real start and minutes. **Name.** The name is no longer a box you can change by accident: Finish shows it with a Rename button, and no box is selected when the form opens. The name at the top of a workout is plain text too. Personal tracker only.
+
 ## b110 — 2026-12-27
 Workouts: a **Rest is over** alert that reaches a locked phone, with the next set on it; tapping it opens the workout. If the lock screen display was already on, tap **Turn on rest alert** at the bottom of a workout once. Changing or skipping the rest moves or cancels the alert, and none is sent when the app is open. It needs a connection when the rest starts. The personal tracker's Worker now has a small piece of code (`worker-rest/`) that holds the timer and sends the alert. No saved data changes. Personal tracker only.
 

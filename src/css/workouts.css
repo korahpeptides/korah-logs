@@ -115,7 +115,7 @@ html .wo-top{border-bottom:0}
 @media (max-width:860px){html .wo-top{margin-top:calc(-20px - env(safe-area-inset-top))}html .wo-edit{gap:16px}}
 /* the workout in progress */
 html .wo-title{flex:1;min-width:0;text-align:center}
-html .wo-title input{border:0;background:none;text-align:center;font-size:16px;font-weight:600;padding:2px 4px;color:var(--ink)}
+html .wo-title b{display:block;font-size:16px;line-height:22px;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html .wo-title .wo-clock{display:block;font-size:13px;line-height:18px;font-weight:400;color:var(--ink-2)}
 html .wo-now{padding:0}
 html .wo-now .wo-exh{align-items:flex-start}
