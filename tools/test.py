@@ -120,6 +120,10 @@ with sync_playwright() as pw:
               appData.protocols = P; appData.logs = L; redrawPage(); return r; }""")
             check(f"{tag}: next shot is the earliest one left, then the next", nx["first"] == "n1" and nx["second"] == "n2" and nx["count"] == "1 of 2 done" and nx["done"], nx)
             check(f"{tag}: day ring counts taken of planned, leaving out skipped doses", nx["ring"] == [1, 2] and nx["skip"] == [1, 1] and nx["extra"] == [0, 2, 0], nx)
+            # b107: every page and button the Instructions name exists
+            pg.evaluate("ui.tab='instructions'; redrawPage()")
+            it = pg.inner_text("#view")
+            check(f"{tag}: instructions match the menu", it.count("on a phone, tap More first") == (5 if variant == "personal" else 4) and "Log shot" in it and "Tap Log when" not in it and ("Your workouts" in it) == (variant == "personal") and "${" not in it, it.count("on a phone, tap More first"))
             # labels: CoA and lot only in personal
             pg.evaluate("ui.tab='labels'; redrawPage()")
             has_coa = pg.evaluate("!!document.querySelector('#lf-coa')")
@@ -686,6 +690,7 @@ PERSONAL_ONLY = {
     "Workouts tab code": "function woView",
     "Workouts styles": ".wo-row",
     "Hevy import": "Import from Hevy",
+    "Workouts instructions": "Bring in your Hevy history",
 }
 for what, marker in PERSONAL_ONLY.items():
     check(f"separation: {what} in personal only", marker in html["personal"] and marker not in html["community"], marker)

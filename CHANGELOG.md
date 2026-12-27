@@ -1,5 +1,8 @@
 # Changelog
 
+## b107 — 2026-12-26
+Instructions page brought up to date with the b106 menu: Settings, Labs (and Protocols in the personal tracker) are under More on a phone. New "Log your shots" section covers Log shot, the circles, Skip and undo. Added Split AM + PM, Pre-filled pen, the three-dot Share button in Safari on iOS 26, and labs in the list of what a backup holds. The personal tracker also gets a Workouts section. No saved data changes.
+
 ## b106 — 2026-12-26
 A sleeker look for both trackers, same Color Punch colours. Fewer outlines, larger lettering (Geist), more space. **Menu:** on a phone there are five buttons: Today, Workouts (Protocols in the community tracker), History, Stock and More; every other page is under More. The computer menu still lists everything. **Today:** the earliest dose not logged yet is on top with a syringe filled to the line; the schedule below runs in time order, tap a circle to log and tap it again to undo. **History:** each day is a ring that fills as that day's shots are logged. Doses skipped on purpose are not counted. **Stock:** whatever runs out first is on top; tap a compound for its vials. **Workouts:** Progress opens first. During a workout one set fills the screen, with minus and plus buttons, and it moves on by itself when you finish a set. Tap any set or exercise to jump to it. Saved data is unchanged.
 
