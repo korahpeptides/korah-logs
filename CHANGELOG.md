@@ -1,5 +1,8 @@
 # Changelog
 
+## b106 — 2026-12-26
+A sleeker look for both trackers, same Color Punch colours. Fewer outlines, larger lettering (Geist), more space. **Menu:** on a phone there are five buttons: Today, Workouts (Protocols in the community tracker), History, Stock and More; every other page is under More. The computer menu still lists everything. **Today:** the earliest dose not logged yet is on top with a syringe filled to the line; the schedule below runs in time order, tap a circle to log and tap it again to undo. **History:** each day is a ring that fills as that day's shots are logged. Doses skipped on purpose are not counted. **Stock:** whatever runs out first is on top; tap a compound for its vials. **Workouts:** Progress opens first. During a workout one set fills the screen, with minus and plus buttons, and it moves on by itself when you finish a set. Tap any set or exercise to jump to it. Saved data is unchanged.
+
 ## b105 — 2026-12-26
 Both trackers now use the Korah Color Punch colours: charcoal #161E29, blue #4FAEF7, gold #EAAD3C, white #F6F8FC and dark blue lines #1D4A78 (`src/css/korah.css`). Buttons and the open tab are blue; today and items due are gold, and so is the week you tap in Progress (personal only). Red, amber and green keep their meaning in Labs. Compound colours show a brighter match so they stand out on charcoal; the saved colour doesn't change. Settings → Theme now offers Korah Color Punch (the default, whatever the phone is set to) and Light, a light version of the same colours. The strip at the top is gold in the personal tracker and blue in the community one. Community members who had chosen Light keep a light page.
 

@@ -4,7 +4,7 @@ function stockView() {
     t = [...new Set(appData.batches.filter((e) => "finished" !== e.status).map((e) => e.compoundId))];
   (e.appendChild(
     htmlEl(
-      `<div class="head"><div><h1>Stock</h1>\n    <p>${t.length} compound${1 === t.length ? "" : "s"} in stock. Every logged shot, and anything you purge priming the needle, comes off the open vial.</p></div>\n    <button class="btn" data-newbatch="1">Add stock</button></div>`,
+      `<div class="head"><div><h1>Stock</h1>\n    <p>${t.length} compound${1 === t.length ? "" : "s"} on hand</p></div>\n    <button class="btn ghost" data-newbatch="1">Add stock</button></div>`,
     ),
   ),
     t.length ||
@@ -13,11 +13,23 @@ function stockView() {
           '<div class="panel"><div class="empty"><b>Nothing in stock</b>Add a batch and the countdown starts.</div></div>',
         ),
       ));
+  // b106: whatever runs out first is on top; tap a compound for its vials
+  const left = (x) => (null === daysLeft(x) ? 1e9 : daysLeft(x)),
+    order = [...sortCompoundIds(t).filter(isRunning).sort((x, y) => left(x) - left(y)), ...sortCompoundIds(t).filter((x) => !isRunning(x))],
+    first = order[0];
+  if (first && isRunning(first) && null !== daysLeft(first))
+    e.appendChild(
+      htmlEl(
+        `<div class="panel nextcard"><div class="nx-when">Runs out first</div><div class="spread" style="align-items:baseline"><b class="nx-name">${esc(compoundName(first))}</b><b class="nx-name" style="white-space:nowrap">${esc(fmtDuration(daysLeft(first)))}</b></div><p>Lasts until ${esc(longDate(addDays(todayIso(), daysLeft(first))))}.</p></div>`,
+      ),
+    );
   let n = !1;
-  for (const a of sortCompoundIds(t)) {
+  const list = htmlEl('<div class="stklist"></div>');
+  t.length && e.appendChild(list);
+  for (const a of order) {
     isRunning(a) ||
       n ||
-      ((n = !0), e.appendChild(htmlEl('<div class="eyebrow" style="margin:6px 0 -6px">Not running</div>')));
+      ((n = !0), list.appendChild(htmlEl('<div class="eyebrow" style="margin:22px 0 8px">Not running</div>')));
     const t = compoundById(a),
       s = liveBatches(a),
       o = daysLeft(a),
@@ -28,7 +40,7 @@ function stockView() {
       u = dailyUse(a),
       p = appData.protocols.filter((e) => e.compoundId === a && e.active),
       h = htmlEl(
-        `<div class="panel"><div class="pbody">\n      <div class="spread" style="margin-bottom:2px"><b style="font-size:17px">${esc(t.name)}</b>\n        <span class="pill ${i.cls}">${esc(i.text)}</span></div>\n      <div class="muted tiny" style="margin-bottom:16px">${esc(fmtAmount(stockMg(a), t))} on hand · ${sealedCount(a)} sealed vial${1 === sealedCount(a) ? "" : "s"} · ${openVialCount(a)} open</div>\n      <div class="grid2">\n        <div>\n          <div class="eyebrow">How long it lasts</div>\n          <div class="spread" style="align-items:baseline">\n            <div class="big-read" style="color:${null === o ? "var(--ink-2)" : o >= l ? "var(--done)" : o < 0.34 * l ? "var(--alert)" : "var(--due)"}">${null === o ? "—" : esc(fmtDuration(o))}<small> left</small></div>\n            <span class="tiny muted">${r ? "until " + esc(shortDateYear(r)) : ""}</span></div>\n          <div class="bar ${null === o ? "" : o >= l ? "good" : o < 0.34 * l ? "bad" : "warn"}" style="margin:10px 0 4px">\n            <i style="width:${null === o ? 0 : Math.min(100, (o / l) * 100)}%"></i></div>\n          <div class="tiny muted">${null === o ? "No active protocol draws on this." : o >= l ? `At or above your ${l}-day target` : `Below your ${l}-day target`}</div>\n        </div>\n        <div>\n          <div class="eyebrow">Drawn down by</div>\n          ${
+        `<details class="stk" data-stk="${a}" data-low="${null === o ? "" : o <= 7 ? "out" : o < 0.34 * l ? "low" : ""}"${(ui.stk || {})[a] ? " open" : ""}><summary><span class="stk-n"><b>${esc(t.name)}</b><span class="muted">${sealedCount(a)} sealed${openVialCount(a) ? `, ${openVialCount(a)} open` : ""}</span></span><span class="stk-d">${null === o ? "" : esc(fmtDuration(o))}</span><i class="chev"></i><span class="stk-bar"><i style="width:${null === o ? 0 : Math.min(100, (o / l) * 100)}%"></i></span></summary><div class="pbody">\n      <div class="muted tiny" style="margin-bottom:16px"><span class="pill ${i.cls}" style="float:right">${esc(i.text)}</span>${esc(fmtAmount(stockMg(a), t))} on hand · ${sealedCount(a)} sealed vial${1 === sealedCount(a) ? "" : "s"} · ${openVialCount(a)} open</div>\n      <div class="grid2">\n        <div>\n          <div class="eyebrow">How long it lasts</div>\n          <div class="spread" style="align-items:baseline">\n            <div class="big-read" style="color:${null === o ? "var(--ink-2)" : o >= l ? "var(--done)" : o < 0.34 * l ? "var(--alert)" : "var(--due)"}">${null === o ? "—" : esc(fmtDuration(o))}<small> left</small></div>\n            <span class="tiny muted">${r ? "until " + esc(shortDateYear(r)) : ""}</span></div>\n          <div class="bar ${null === o ? "" : o >= l ? "good" : o < 0.34 * l ? "bad" : "warn"}" style="margin:10px 0 4px">\n            <i style="width:${null === o ? 0 : Math.min(100, (o / l) * 100)}%"></i></div>\n          <div class="tiny muted">${null === o ? "No active protocol draws on this." : o >= l ? `At or above your ${l}-day target` : `Below your ${l}-day target`}</div>\n        </div>\n        <div>\n          <div class="eyebrow">Drawn down by</div>\n          ${
           p.length
             ? p
                 .map((e) => {
@@ -37,9 +49,12 @@ function stockView() {
                 })
                 .join("")
             : '<div class="tiny muted">Nothing active.</div>'
-        }\n          ${null !== c ? `<div class="tiny muted" style="margin-top:6px">${c} doses left · ${fmt(u, 3)} ${massUnit(t)} a day</div>` : ""}\n        </div>\n      </div>\n      <div id="bl-${a}" style="margin-top:16px;border-top:1px solid var(--rule-soft)"></div>\n    </div></div>`,
+        }\n          ${null !== c ? `<div class="tiny muted" style="margin-top:6px">${c} doses left · ${fmt(u, 3)} ${massUnit(t)} a day</div>` : ""}\n        </div>\n      </div>\n      <div id="bl-${a}" style="margin-top:16px;border-top:1px solid var(--rule-soft)"></div>\n    </div></details>`,
       ),
       m = h.querySelector("#bl-" + a);
+    h.addEventListener("toggle", () => {
+      (ui.stk = ui.stk || {})[a] = h.open;
+    });
     for (const e of s) {
       const n = usedPercent(e),
         a = toNum(e.startVials) * toNum(e.vialMg);
@@ -49,7 +64,7 @@ function stockView() {
         ),
       );
     }
-    e.appendChild(h);
+    list.appendChild(h);
   }
   const a = htmlEl('<div class="grid2"></div>'),
     s = htmlEl(

@@ -22,7 +22,8 @@
         "src/js/app/16-syncPanel.js": 8752,
         "src/js/app/17-compoundForm.js": 9155,
         "src/js/app/18-settingsView.js": 10471,
-        "src/js/app/19-logOnDate.js": 6195
+        "src/js/app/19-logOnDate.js": 6195,
+        "src/js/app/20-moreView.js": 6098
       }
     },
     "labs": {
@@ -60,7 +61,8 @@
         "src/js/workouts/04-woView.js": 8454,
         "src/js/workouts/05-woImport.js": 8658,
         "src/js/workouts/06-woPlates.js": 7278,
-        "src/js/workouts/07-woOverview.js": 9499
+        "src/js/workouts/07-woOverview.js": 9499,
+        "src/js/workouts/08-woFocus.js": 7084
       }
     }
   },
@@ -446,13 +448,30 @@
     "woStreak",
     "woStreakTile",
     "woMetricText",
-    "woStep",
     "woWeekChart",
     "woProgressPage",
     "woMonthPanel",
     "woYearPanel",
     "woCalendarPage",
-    "woOpenDay"
+    "woOpenDay",
+    "mainTabs",
+    "moreIcon",
+    "moreView",
+    "syringeCard",
+    "longestRested",
+    "doseText",
+    "nextShotCard",
+    "dayRing",
+    "ringSvg",
+    "woOpenSet",
+    "woFocusNow",
+    "woFocusNext",
+    "woFocusText",
+    "woFocusCards",
+    "woFocusStep",
+    "woFocusRow",
+    "woStartForm",
+    "woStreakLine"
   ],
   "_how": "Safety lock settings read by build.mjs. pieces: each file and the smallest size it may shrink to (90% of its size after b96). minBytes: the smallest the whole script may be (90% of current). If you deliberately remove a lot of code, lower these numbers in the same change. mustDefine: every top-level function the app has; if you delete or rename one on purpose, update this list in the same change."
 }

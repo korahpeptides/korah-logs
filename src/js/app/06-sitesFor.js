@@ -46,12 +46,11 @@ const ICONS = {
 };
 function navTabs() {
   const e = [
-    ["instructions", "Instructions", ICONS.help],
     ["today", "Today", ICONS.today],
-    ...(COMMUNITY ? [] : [["workouts", "Workouts", WO_ICON]]),
-    ["protocols", "Protocols", ICONS.proto],
-    ["stock", "Stock", ICONS.stock],
+    ...(COMMUNITY ? [["protocols", "Protocols", ICONS.proto]] : [["workouts", "Workouts", WO_ICON]]),
     ["history", "History", ICONS.hist],
+    ["stock", "Stock", ICONS.stock],
+    ...(COMMUNITY ? [] : [["protocols", "Protocols", ICONS.proto]]),
     ["labs", "Labs", LAB_ICON],
     ...(COMMUNITY ? [] : [["insights", "Insights", INS_ICON]]),
     ["labels", "Labels", ICONS.label],
@@ -60,6 +59,7 @@ function navTabs() {
   ];
   return (
     appData.settings.trackWeight && e.push(["weight", "Weight", ICONS.weight]),
+    e.push(["instructions", "Instructions", ICONS.help]),
     e.push(["settings", "Settings", ICONS.set]),
     e
   );
@@ -84,9 +84,13 @@ function drawRail() {
     ((ui.tab = "log"), (ui.logDraft = null), redrawPage());
   }),
     t.appendChild(n));
-  for (const [n, a, s] of navTabs()) {
+  // b106: on a phone the menu is four pages and More; the rest are hidden there by the stylesheet
+  const main = mainTabs(),
+    under = !main.includes(ui.tab) && "log" !== ui.tab;
+  document.body.toggleAttribute("data-live", !COMMUNITY && "workouts" === ui.tab && "live" === ui.woOpen && !!woLive());
+  for (const [n, a, s] of [...navTabs(), ["more", "More", moreIcon()]]) {
     const o = htmlEl(
-      `<button class="navbtn" aria-current="${ui.tab === n}">${s}<span>${a}</span>${"today" === n && e ? `<span class="dotcount">${e}</span>` : ""}</button>`,
+      `<button class="navbtn" data-nav="${"more" === n ? "more" : main.includes(n) ? "main" : "rest"}" aria-current="${"more" === n ? under : ui.tab === n}">${s}<span>${a}</span>${"today" === n && e ? `<span class="dotcount">${e}</span>` : ""}</button>`,
     );
     (o.addEventListener("click", () => {
       ((ui.tab = n), (ui.sel = null), (ui.labTest = null), (ui.labHelp = !1), (ui.insOpen = null), "live" !== ui.woOpen && (ui.woOpen = null), redrawPage());
@@ -108,7 +112,7 @@ function todayView() {
   if (
     (a.appendChild(
       htmlEl(
-        `<div class="head"><div>\n    <h1>Today${esc(s)}</h1>\n    <p>${n.length ? `${n.length} shot${n.length > 1 ? "s" : ""} due.` : t.length ? "Everything due today is logged." : "Nothing scheduled today."}</p></div>\n    <div class="row">${appData.protocols.length ? '<button class="btn" data-go="log">Log a shot</button>' : ""}</div></div>`,
+        `<div class="head"><div>\n    <h1>Today${esc(s)}</h1>\n    <p>${esc(longDate(e))}</p></div>\n    ${appData.protocols.length ? '<button class="roundbtn" data-go="log" aria-label="Log a shot" title="Log a shot">+</button>' : ""}</div>`,
       ),
     ),
     !appData.protocols.length)
@@ -123,18 +127,15 @@ function todayView() {
     l = t
       .flatMap((t) => doseSlots(t).map((s) => ({ p: t, sl: s, log: logFor(t.id, e, s) })))
       .sort((e, t) => {
-        const n = e.log ? 1 : 0,
-          a = t.log ? 1 : 0;
-        return n !== a
-          ? n - a
-          : (slotTime(e.p, e.sl) || "99:99").localeCompare(slotTime(t.p, t.sl) || "99:99") ||
-              compareText(compoundName(e.p.compoundId), compoundName(t.p.compoundId));
+        const k = (x) => slotTime(x.p, x.sl) || ("am" === x.sl ? "11:59" : "99:99");
+        return k(e).localeCompare(k(t)) || compareText(compoundName(e.p.compoundId), compoundName(t.p.compoundId));
       }),
     r = htmlEl(
-      `<div class="panel"><h2><span class="hdrwrap">Today's schedule<span class="hdrdate">${esc(fullDate(e))}</span></span>\n    <a href="#" data-go="history">Calendar</a></h2><div class="pbody"><div class="sched" id="sc"></div></div></div>`,
+      `<div class="schedbox"><h2>Schedule<span>${l.length ? `${l.length - n.length} of ${l.length} done` : ""}</span></h2><div class="sched" id="sc"></div></div>`,
     ),
     c = r.querySelector("#sc");
-  l.length || c.appendChild(htmlEl('<div class="empty">Nothing scheduled today.</div>'));
+  const nx = l.find((x) => !x.log);
+  i.appendChild(nextShotCard(l));
   for (const { p: e, log: t, sl: sl } of l) {
     const n = compoundById(e.compoundId),
       a = doseMath(e),
@@ -143,11 +144,11 @@ function todayView() {
       ds = sl ? ` data-slot="${sl}"` : "";
     c.appendChild(
       htmlEl(
-        `<div class="schedrow" data-s="${o}">\n      <span class="schedbar"></span>\n      <button class="schedinner" data-logfor="${e.id}"${ds}>\n        <span class="schedtime">${s ? `<b>${s.t}</b><small>${s.ap}</small>` : sl ? `<b>${slotLabel(sl)}</b>` : "<i>Any<br>time</i>"}</span>\n        <span class="schedmain"><b>${esc(n.name)}</b>\n          <span>${sl ? slotLabel(sl) + " dose · " : ""}${esc(fmt(toNum(a.dose), 3))}${esc("iu" === a.unit ? "IU" : a.unit)}${a.units ? ` · ${fmt(a.units, a.units % 1 ? 1 : 0)} units` : ""}${a.phase && a.phase.of ? ` · phase ${a.phase.phase}/${a.phase.of}` : ""}${pinFinished(e) ? `<span class="pinwarn" style="display:block;color:var(--due)">${esc(PIN_DONE)}</span>` : ""}</span></span>\n      </button>\n      <span class="schedact">${"taken" === o ? `<button class="donebtn" data-undop="${e.id}"${ds} title="Logged — tap to undo">✓</button>` : "missed" === o ? `<button class="skipbtn" data-undop="${e.id}"${ds} title="Missed — tap to clear">✕</button>` : "skipped" === o ? `<button class="skippedbtn" data-undop="${e.id}"${ds} title="Skipped — tap to undo">Skipped</button>` : `<button class="skipdose" data-skipp="${e.id}"${ds} title="Skip this dose on purpose">Skip</button><button class="logbtn" data-logp="${e.id}"${ds}>Log</button>`}</span>\n    </div>`,
+        `<div class="schedrow" data-s="${o}"${nx && nx.p === e && nx.sl === sl ? ' data-next="1"' : ""}>\n      <button class="schedinner" data-logfor="${e.id}"${ds}>\n        <span class="schedtime">${s ? `${s.t}${s.ap ? " " + s.ap : ""}` : sl ? slotLabel(sl) : "Any time"}</span>\n        <span class="schedmain"><b>${esc(n.name)}</b>\n          <span>${sl ? slotLabel(sl) + " dose · " : ""}${esc(doseText(a))}${a.units ? `, ${fmt(a.units, a.units % 1 ? 1 : 0)} units` : ""}${a.phase && a.phase.of ? ` · phase ${a.phase.phase}/${a.phase.of}` : ""}${pinFinished(e) ? `<span class="pinwarn" style="display:block;color:var(--due)">${esc(PIN_DONE)}</span>` : ""}</span></span>\n      </button>\n      <span class="schedact">${"taken" === o ? `<button class="donebtn" data-undop="${e.id}"${ds} title="Logged — tap to undo">✓</button>` : "missed" === o ? `<button class="skipbtn" data-undop="${e.id}"${ds} title="Missed — tap to clear">✕</button>` : "skipped" === o ? `<button class="skippedbtn" data-undop="${e.id}"${ds} title="Skipped — tap to undo">Skipped</button>` : `<button class="skipdose" data-skipp="${e.id}"${ds} title="Skip this dose on purpose">Skip</button><button class="logbtn" data-logp="${e.id}"${ds} aria-label="Log ${esc(n.name)}" title="Log"></button>`}</span>\n    </div>`,
       ),
     );
   }
-  i.appendChild(r);
+  l.length && i.appendChild(r);
   const u = comingUp(21, 5).filter((t) => t.date !== e);
   if (u.length) {
     const e = htmlEl('<div class="panel"><h2>Coming up</h2><div id="nu"></div></div>'),

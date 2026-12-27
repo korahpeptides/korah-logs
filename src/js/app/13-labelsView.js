@@ -181,7 +181,8 @@ function labelsView() {
     c.querySelector("#lb-reset").addEventListener("click", () => {
       (delete n.label, delete ui.lbDraft[n.id], saveData(), redrawPage(), toast("Reset to the vial’s own values."));
     }),
-    document.fonts && document.fonts.ready && document.fonts.ready.then(m),
+    // b106: the page itself no longer uses the label font, so ask for it before redrawing
+    document.fonts && document.fonts.load && Promise.all([400, 500, 600, 700].map((w) => document.fonts.load(w + ' 20px "IBM Plex Sans"'))).then(m, () => {}),
     setTimeout(m, 30),
     e
   );

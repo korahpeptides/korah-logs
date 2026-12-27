@@ -157,7 +157,7 @@ function woPlateFocus(e) {
     row = t.closest && t.closest("[data-s]"),
     box = t.closest && t.closest("[data-x]"),
     doc = woDoc();
-  if (t.dataset.k !== "w" || !row || !box || !doc || !woUsesPlates(doc.ex[box.dataset.x].n)) return;
+  if (t.dataset.k !== "w" || !row || !box || !doc || doc.mode === "live" || !woUsesPlates(doc.ex[box.dataset.x].n)) return;
   if (row.nextElementSibling && row.nextElementSibling.classList.contains("wo-phelp")) return;
   document.querySelectorAll(".wo-phelp").forEach(function (x) { x.remove(); });
   row.after(htmlEl('<div class="wo-phelp" data-ps-for="' + row.dataset.s + '"><button class="btn ghost sm" data-a="plates">Plates for set ' + (+row.dataset.s + 1) + "</button></div>"));

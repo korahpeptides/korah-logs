@@ -8,12 +8,12 @@ function woView() {
     if (w) return woDetail(w);
     ui.woOpen = null;
   }
-  var v = ui.woView || "routines",
+  var v = ui.woView || ((appData.workouts || []).length ? "progress" : "routines"),
     L = woLive(),
     el = htmlEl('<div class="stack"></div>');
   el.appendChild(
     htmlEl(
-      '<div class="head"><div><h1>Workouts</h1><p>Your routines, your training log and what you lifted last time.</p></div>' + (L ? "" : '<button class="btn" data-w="empty">Start empty workout</button>') + "</div>",
+      '<div class="head"><div><h1>Workouts</h1><p>' + woStreakLine() + "</p></div></div>",
     ),
   );
   if (L)
@@ -24,12 +24,13 @@ function woView() {
     );
   el.appendChild(
     htmlEl(
-      '<div class="seg wo-seg">' +
-        [["routines", "Routines"], ["progress", "Progress"], ["calendar", "Calendar"], ["history", "History"], ["exercises", "Exercises"]]
-          .map(function (x) { return '<button data-wv="' + x[0] + '" aria-pressed="' + (v === x[0]) + '">' + x[1] + "</button>"; })
+      '<div class="seg tabs">' +
+        [["progress", "Progress"], ["routines", "Routines"], ["calendar", "Calendar"], ["exercises", "Exercises"]]
+          .map(function (x) { return '<button data-wv="' + x[0] + '" aria-pressed="' + (v === x[0] || (v === "history" && x[0] === "progress")) + '">' + x[1] + "</button>"; })
           .join("") + "</div>",
     ),
   );
+  if (!L && (v === "routines")) el.appendChild(htmlEl('<button class="btn wo-go" data-w="start">Start workout</button>'));
   el.appendChild(v === "history" ? woHistory() : v === "progress" ? woProgressPage() : v === "calendar" ? woCalendarPage() : v === "exercises" ? woExercisesPage() : woRoutinesPage());
   var file = htmlEl('<input type="file" id="wo-file" accept=".csv,text/csv" multiple hidden>');
   file.addEventListener("change", woImportPick);
@@ -59,7 +60,7 @@ function woClick(e) {
     var r0 = rt(n.rstart);
     woStart(r0.name, woAsHints(r0.ex), r0.id);
   } else if (n.redit) woEditRoutine(rt(n.redit));
-  else if (n.w === "empty") woStart("Workout", []);
+  else if (n.w === "start") woStartForm();
   else if (n.w === "resume") {
     ui.woOpen = "live";
     redrawPage();
@@ -115,6 +116,7 @@ function woHistory() {
     el.appendChild(htmlEl('<div class="panel"><div class="empty"><b>No workouts yet</b>Start a routine, or import your Hevy file below.</div></div>'));
     return el;
   }
+  el.appendChild(htmlEl('<div class="spread"><b class="wo-rname">All workouts</b><button class="linkbtn" data-wv="progress">Back to progress</button></div>'));
   all.slice(0, n).forEach(function (w) {
     var m = w.start.slice(0, 7);
     if (m !== month) {

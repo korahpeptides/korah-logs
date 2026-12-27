@@ -36,6 +36,7 @@ function woStart(title, ex, routineId) {
   woLiveSave({ mode: "live", title: title || "Workout", start: localDateTime(new Date()), t0: Date.now(), notes: "", routineId: routineId || "", ex: woCopyEx(ex) });
   ui.woEdit = null;
   ui.woOpen = "live";
+  ui.woX = ui.woS = null;
   redrawPage();
 }
 
@@ -102,7 +103,7 @@ function woTick() {
   if (left > 0) {
     if (!bar) {
       bar = htmlEl(
-        '<div class="wo-rest" id="wo-rest" role="timer"><i></i><button data-r="-15">−15</button><button class="wo-rest-t" data-r="open">Rest <b></b></button><button data-r="15">+15</button><button data-r="skip">Skip</button></div>',
+        '<div class="wo-rest" id="wo-rest" role="timer"><i></i><button class="wo-rest-t" data-r="open"><b></b> rest</button><button data-r="-15">−15</button><button data-r="15">+15</button><button data-r="skip">Skip</button></div>',
       );
       bar.addEventListener("click", function (e) {
         var b = e.target.closest("[data-r]"),
@@ -170,11 +171,11 @@ function woEditor() {
     el = htmlEl('<div class="stack wo-edit"></div>');
   var top = htmlEl(
     '<div class="wo-top"><button class="btn ghost sm" data-a="back">' + (live ? "Hide" : "Cancel") + "</button>" +
-      (live ? '<span class="wo-clock mono" data-woclock>' + woClock((Date.now() - doc.t0) / 1000) + "</span>" : '<b class="wo-clock">' + (rout ? (doc.id ? "Edit routine" : "New routine") : "Edit workout") + "</b>") +
+      (live ? '<span class="wo-title"><input id="wo-title" aria-label="Workout name" value="' + esc(doc.title) + '"><span class="wo-clock" data-woclock>' + woClock((Date.now() - doc.t0) / 1000) + "</span></span>" : '<b class="wo-clock">' + (rout ? (doc.id ? "Edit routine" : "New routine") : "Edit workout") + "</b>") +
       '<button class="btn sm" data-a="finish">' + (live ? "Finish" : "Save") + "</button></div>",
   );
   el.appendChild(top);
-  el.appendChild(
+  if (!live) el.appendChild(
     htmlEl(
       '<div class="field" style="margin:0"><label for="wo-title">' + (rout ? "Routine name" : "Workout name") + '</label><input id="wo-title" value="' + esc(doc.title) + '"></div>',
     ),
@@ -187,7 +188,8 @@ function woEditor() {
       ),
     );
   if (!doc.ex.length) el.appendChild(htmlEl('<div class="panel"><div class="empty"><b>No exercises yet</b>Add the first one below.</div></div>'));
-  doc.ex.forEach(function (ex, xi) {
+  if (live) woFocusCards(doc, prevOf).forEach(function (x) { el.appendChild(x); });
+  else doc.ex.forEach(function (ex, xi) {
     var info = woExercise(ex.n),
       f = woFields(info.type),
       prev = prevOf(ex.n);
@@ -221,7 +223,7 @@ function woEditor() {
       ),
     );
   });
-  el.appendChild(htmlEl('<button class="btn big" data-a="addex">+ Add exercise</button>'));
+  el.appendChild(htmlEl('<button class="btn ghost" data-a="addex">Add exercise</button>'));
   if (live) el.appendChild(htmlEl('<button class="btn danger" data-a="discard">Discard workout</button>'));
   if (rout && doc.id) el.appendChild(htmlEl('<button class="btn danger" data-a="delrout">Delete routine</button>'));
   el.addEventListener("input", woEditorInput);
@@ -248,6 +250,7 @@ function woEditorInput(e) {
         s = ex.sets[row.dataset.s];
       if (v == null) delete s[k];
       else s[k] = v;
+      if (doc.mode === "live") woFocusRow(doc, +box.dataset.x, +row.dataset.s);
     }
   }
   woDocSave();
@@ -308,33 +311,57 @@ function woEditorClick(e) {
   if (a === "addex") return woPicker(function (name) {
     doc.ex.push({ n: name, note: "", rest: 60, sets: [{}, {}, {}] });
     woDocSave();
+    if (doc.mode === "live") {
+      ui.woX = doc.ex.length - 1;
+      ui.woS = null;
+      return redrawPage();
+    }
     redrawPage(1);
     var all = document.querySelectorAll(".wo-ex");
     all.length && all[all.length - 1].scrollIntoView({ block: "center" });
   });
+  if (a === "step") return woFocusStep(doc, xi, si, b.dataset.f, +b.dataset.by);
+  if (a === "pick" || a === "pickex") {
+    ui.woX = a === "pick" ? xi : +b.dataset.px;
+    ui.woS = a === "pick" ? +b.dataset.pick : null;
+    document.activeElement && document.activeElement.blur();
+    return redrawPage(a === "pick" ? 1 : 0);
+  }
   if (a === "open") return woExerciseForm(ex.n);
   if (a === "menu") return woExMenu(doc, xi);
   if (a === "rest") return woRestForm(ex);
   if (a === "plates") {
     var ph = b.closest("[data-ps-for]");
-    return woPlateForm(xi, ph ? +ph.dataset.psFor : null);
+    return woPlateForm(xi, ph ? +ph.dataset.psFor : doc.mode === "live" ? woFocusNow(doc).si : null);
   }
   if (a === "type") {
     var order = ["", "W", "D", "F"],
       s0 = ex.sets[si];
     s0.t = order[(order.indexOf(s0.t || "") + 1) % 4];
     if (!s0.t) delete s0.t;
-  } else if (a === "addset") ex.sets.push({});
+    ui.woX = xi;
+    ui.woS = si;
+  } else if (a === "addset") {
+    ex.sets.push({});
+    ui.woX = xi;
+    ui.woS = null;
+  }
   else if (a === "delset") ex.sets.splice(si, 1);
   else if (a === "dellast") {
     if (ex.sets[ex.sets.length - 1].done && !confirm("The last set is ticked as done. Remove it?")) return;
     ex.sets.pop();
+    ui.woX = xi;
+    ui.woS = null;
   } else if (a === "tick") {
     var s = ex.sets[si];
-    if (s.done) delete s.done;
-    else {
+    if (s.done) {
+      delete s.done;
+      ui.woX = xi;
+      ui.woS = si;
+    } else {
       if (!woFillSet(doc, xi, si)) return toast("Type what you did for this set first.");
       s.done = 1;
+      woFocusNext(doc, xi);
       woRestStart(ex.rest);
     }
   }
@@ -365,9 +392,11 @@ function woExMenu(doc, xi) {
       if (m === "del") {
         if (ex.sets.some(function (s) { return s.done; }) && !confirm("Remove " + ex.n + " and its ticked sets?")) return;
         doc.ex.splice(xi, 1);
+        ui.woX = ui.woS = null;
       } else {
         doc.ex.splice(xi, 1);
         doc.ex.splice(xi + (m === "up" ? -1 : 1), 0, ex);
+        if (doc.mode === "live") ui.woX = doc.ex.indexOf(ex);
       }
       woDocSave();
       closeForm();

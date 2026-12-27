@@ -60,11 +60,11 @@ function historyView() {
   const e = htmlEl('<div class="stack"></div>');
   e.appendChild(
     htmlEl(
-      `<div class="head"><div><h1>History</h1>\n    <p>${appData.logs.filter((e) => "taken" === e.status).length} shots logged.</p></div>\n    <button class="btn" data-go="log">Log a shot</button></div>`,
+      `<div class="head"><div><h1>History</h1>\n    <p>${appData.logs.filter((e) => "taken" === e.status).length} shots logged.</p></div>\n    <button class="roundbtn" data-go="log" aria-label="Log a shot" title="Log a shot">+</button></div>`,
     ),
   );
   const t = htmlEl(
-    `<div class="seg" id="hv">\n    <button data-v="calendar" aria-pressed="${"calendar" === ui.histView}">Calendar</button>\n    <button data-v="list" aria-pressed="${"list" === ui.histView}">List</button>\n    <button data-v="chart" aria-pressed="${"chart" === ui.histView}">Chart</button>\n    <button data-v="batches" aria-pressed="${"batches" === ui.histView}">Finished batches</button></div>`,
+    `<div class="seg tabs" id="hv">\n    <button data-v="calendar" aria-pressed="${"calendar" === ui.histView}">Calendar</button>\n    <button data-v="list" aria-pressed="${"list" === ui.histView}">List</button>\n    <button data-v="chart" aria-pressed="${"chart" === ui.histView}">Chart</button>\n    <button data-v="batches" aria-pressed="${"batches" === ui.histView}">Finished batches</button></div>`,
   );
   return (
     t.querySelectorAll("button").forEach((e) =>
@@ -180,10 +180,9 @@ function calendarView() {
     n = e.getMonth();
   ((ui.calMonth = `${t}-${pad2(n + 1)}`), ui.calDay || (ui.calDay = todayIso()));
   const a = (new Date(t, n, 1).getDay() + 6) % 7,
-    s = new Date(t, n, 1 - a),
     o = htmlEl('<div class="split"></div>'),
     i = htmlEl(
-      `<div class="panel" style="overflow:hidden">\n    <h2><button class="btn ghost sm" id="pm">‹</button>\n      <b style="font-weight:600;color:var(--ink)">${e.toLocaleDateString(void 0, { month: "long", year: "numeric" })}</b>\n      <button class="btn ghost sm" id="nm">›</button></h2>\n    <div class="cal" id="cal"></div>\n    <div class="legend">\n      <span><i class="cdot" data-s="taken"></i>Taken</span>\n      <span><i class="cdot"></i>Scheduled</span>\n      <span><i class="cdot" data-s="missed"></i>Missed</span>\n      <span><i class="cdot" data-s="skipped"></i>Skipped</span></div></div>`,
+      `<div class="calbox">\n    <h2>${e.toLocaleDateString(void 0, { month: "long", year: "numeric" })}<span class="calnav"><button id="pm" aria-label="Month before">‹</button><button id="nm" aria-label="Month after">›</button></span></h2>\n    <div class="cal" id="cal"></div>\n    <p class="tiny muted" style="margin:10px 0 0">A full ring means every shot that day was logged. Tap a day to see which.</p></div>`,
     );
   (i.querySelector("#pm").addEventListener("click", () => {
     ((ui.calMonth = isoDate(new Date(t, n - 1, 1)).slice(0, 7)), redrawPage());
@@ -192,38 +191,21 @@ function calendarView() {
       ((ui.calMonth = isoDate(new Date(t, n + 1, 1)).slice(0, 7)), redrawPage());
     }));
   const l = i.querySelector("#cal");
-  WEEK_ORDER.forEach((e) => l.appendChild(htmlEl(`<div class="cal-h">${WEEKDAYS[e][0]}</div>`)));
-  for (let e = 0; e < 42; e++) {
-    const t = new Date(s);
-    t.setDate(s.getDate() + e);
-    const a = isoDate(t),
-      o = t.getMonth() !== n,
-      i0 = dueOn(a),
-      i =
-        i0
-          .flatMap((e) =>
-            doseSlots(e, a).map((x) => {
-              const t = slotStatus(e.id, a, x),
-                n = compoundById(e.compoundId);
-              return `<span class="cdot" data-s="${t}" style="${"taken" === t ? `background:${n.color};border-color:${n.color}` : "missed" === t ? "background:var(--alert)" : "skipped" === t ? "" : `border-color:${n.color}`}"></span>`;
-            }),
-          )
-          .join("") +
-        logsOn(a)
-          .filter((e) => "taken" === e.status && !(e.protocolId && i0.some((t) => t.id === e.protocolId)))
-          .map((e) => {
-            const n = compoundById(e.compoundId) || { color: "var(--ink-3)" };
-            return `<span class="cdot" data-s="taken" style="background:${n.color};border-color:${n.color}"></span>`;
-          })
-          .join("");
+  WEEK_ORDER.forEach((e) => l.appendChild(htmlEl(`<div class="cal-h">${WEEKDAYS[e].slice(0, 3)}</div>`)));
+  for (let k = 0; k < a; k++) l.appendChild(htmlEl("<span></span>"));
+  for (let day = 1, last = new Date(t, n + 1, 0).getDate(); day <= last; day++) {
+    const iso = isoDate(new Date(t, n, day)),
+      now = iso === todayIso(),
+      future = iso > todayIso(),
+      r = dayRing(iso);
     l.appendChild(
       htmlEl(
-        `<button class="cal-d" data-out="${o ? 1 : 0}" data-today="${a === todayIso() ? 1 : 0}"\n      data-sel="${a === ui.calDay ? 1 : 0}" data-calday="${a}">\n      <span class="cal-n">${t.getDate()}</span><span class="cal-dots">${i}</span></button>`,
+        `<button class="cal-d" data-today="${now ? 1 : 0}" data-future="${future ? 1 : 0}" data-sel="${iso === ui.calDay ? 1 : 0}" data-calday="${iso}" data-taken="${r.taken}" data-of="${r.of}" aria-label="${esc(longDate(iso))}${r.of ? `, ${r.taken} of ${r.of} logged` : r.skipped ? ", skipped" : ""}">${ringSvg(day, r, now, future)}</button>`,
       ),
     );
   }
   o.appendChild(i);
-  const d = htmlEl(`<div class="panel"><h2>${esc(shortDateYear(ui.calDay))}</h2><div id="dd"></div></div>`),
+  const d = htmlEl(`<div class="panel"><h2>${esc(ui.calDay === todayIso() ? "Today" : longDate(ui.calDay))}<span>${dayRing(ui.calDay).of && ui.calDay <= todayIso() ? `${dayRing(ui.calDay).taken} of ${dayRing(ui.calDay).of}` : ""}</span></h2><div id="dd"></div></div>`),
     c = d.querySelector("#dd"),
     u = dueOn(ui.calDay),
     p = logsOn(ui.calDay).filter((e) => !e.protocolId || !u.some((t) => t.id === e.protocolId));

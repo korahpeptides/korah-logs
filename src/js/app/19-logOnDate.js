@@ -117,6 +117,7 @@ const PAGES = {
   // b80: Insights code is left out of the community file entirely (page.html), so no reference to it there.
   ...(COMMUNITY ? {} : { insights: insView, workouts: woView }),
   settings: settingsView,
+  more: moreView,
 };
 function redrawPage(k) {
   const y0 = window.scrollY;

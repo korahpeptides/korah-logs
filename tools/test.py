@@ -60,7 +60,7 @@ SETUP = r"""
 }
 """
 
-TABS = ["instructions", "today", "workouts", "log", "protocols", "stock", "history", "labs", "insights", "labels", "tools", "library", "weight", "settings"]
+TABS = ["instructions", "today", "workouts", "log", "protocols", "stock", "history", "labs", "insights", "labels", "tools", "library", "weight", "settings", "more"]
 
 def engines(pw):
     """Chromium always; WebKit (the engine behind Safari on iPhone) too when it is installed."""
@@ -98,6 +98,28 @@ with sync_playwright() as pw:
                 pg.evaluate(f"ui.tab='{tab}'; ui.labelId=null; redrawPage()")
                 sw = pg.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1")
                 check(f"{tag}: {tab} opens with no sideways scroll", not sw)
+            # b106: phone menu, next-shot card, day rings
+            mn = pg.evaluate("""() => { ui.tab = 'today'; redrawPage();
+              const show = () => [...document.querySelectorAll('.navbtn')].filter(b => b.offsetParent).map(b => b.textContent.replace(/[0-9]/g, ''));
+              const nav = show(), all = navTabs().filter(x => !mainTabs().includes(x[0])).map(x => x[0]);
+              ui.tab = 'more'; redrawPage(); const more = [...document.querySelectorAll('.morerow')].map(b => b.dataset.go);
+              document.querySelector('.morerow[data-go="labs"]').click(); const went = ui.tab === 'labs', lit = document.querySelector('[data-nav="more"]').getAttribute('aria-current');
+              return {nav, missing: all.filter(x => !more.includes(x)), went, lit}; }""")
+            want_nav = (["Today", "Workouts", "History", "Stock", "More"] if variant == "personal" else ["Today", "Protocols", "History", "Stock", "More"])
+            check(f"{tag}: menu has five buttons on a phone, everything on a computer", mn["nav"] == want_nav if width == 390 else ("More" not in mn["nav"] and "Labs" in mn["nav"]), mn)
+            check(f"{tag}: every other page is under More", mn["missing"] == [] and mn["went"] and mn["lit"] == "true", mn)
+            nx = pg.evaluate("""() => { const P = appData.protocols, L = appData.logs, T = todayIso(), c = appData.compounds[0].id;
+              const mk = (id, time) => ({id, compoundId: c, dose: 1, unit: 'mg', route: 'SubQ', sched: 'daily', time, startDate: addDays(T, -3), active: true, phases: []});
+              appData.protocols = [mk('n2', '20:00'), mk('n1', '06:30')]; appData.logs = [];
+              ui.tab = 'today'; redrawPage(); const r = {}, card = () => document.querySelector('.nextcard');
+              r.first = card().querySelector('[data-logp]').dataset.logp; card().querySelector('[data-logp]').click();
+              r.second = card().querySelector('[data-logp]').dataset.logp; r.count = document.querySelector('.schedbox h2 span').textContent;
+              const d = dayRing(T); r.ring = [d.taken, d.of]; card().querySelector('[data-skipp]').click();
+              r.done = !card().querySelector('[data-logp]') && card().textContent.includes('done'); const e = dayRing(T); r.skip = [e.taken, e.of];
+              appData.logs = [{id: 'one', protocolId: '', compoundId: c, date: addDays(T, -2), status: 'taken', doseMg: 1}]; const f = dayRing(addDays(T, -2)), g = dayRing(addDays(T, -9)); r.extra = [f.taken, f.of, g.of];
+              appData.protocols = P; appData.logs = L; redrawPage(); return r; }""")
+            check(f"{tag}: next shot is the earliest one left, then the next", nx["first"] == "n1" and nx["second"] == "n2" and nx["count"] == "1 of 2 done" and nx["done"], nx)
+            check(f"{tag}: day ring counts taken of planned, leaving out skipped doses", nx["ring"] == [1, 2] and nx["skip"] == [1, 1] and nx["extra"] == [0, 2, 0], nx)
             # labels: CoA and lot only in personal
             pg.evaluate("ui.tab='labels'; redrawPage()")
             has_coa = pg.evaluate("!!document.querySelector('#lf-coa')")
@@ -274,7 +296,7 @@ with sync_playwright() as pw:
                   const S = insStats(addDays(T,-10), addDays(T,-1));
                   const before = doseSlots(appData.protocols[0], addDays(F,-1)), after = doseSlots(appData.protocols[0], F);
                   ui.tab='history'; ui.histView='calendar'; ui.calDay=addDays(F,-1); ui.calMonth=null; redrawPage();
-                  const dots = document.querySelector('[data-calday="'+addDays(F,-1)+'"]').querySelectorAll('.cdot').length;
+                  const dots = document.querySelector('[data-calday="'+addDays(F,-1)+'"]').dataset.of;
                   protocolForm('ps'); const m = qs('#modal');
                   const shown = m.querySelector('#p-sf').style.display !== 'none' && m.querySelector('#p-splitfrom').value === F;
                   m.querySelector('#p-splitfrom').value = addDays(F,-1); m.querySelector('#p-save').click();
@@ -283,7 +305,7 @@ with sync_playwright() as pw:
                 }""")
                 check("AM + PM start date: no missed PM before it", sp["missed"] == [] and sp["pct"] == 100, sp)
                 check("AM + PM start date: one dose before, two from it", sp["before"] == [""] and sp["after"] == ["am", "pm"], sp)
-                check("AM + PM start date: calendar shows one dot before it", sp["dots"] == 1, sp)
+                check("AM + PM start date: calendar counts one dose before it", sp["dots"] == "1", sp)
                 check("AM + PM start date: shown and saved in the form", sp["shown"] and sp["saved"] == sp["F1"], sp)
             if variant == "personal" and width == 1280:
                 cg = pg.evaluate("""() => {
