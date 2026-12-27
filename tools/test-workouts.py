@@ -181,7 +181,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
     HIDE = "v=>{Object.defineProperty(document,'visibilityState',{value:v,configurable:true});document.dispatchEvent(new Event('visibilitychange'))}"
     lp.evaluate("woStart('Pull',[{n:'Face Pull',note:'',rest:60,sets:[{hw:25,hr:15},{hw:25,hr:15}]}]);ui.tab='workouts';redrawPage()")
     lp.evaluate(HIDE, "hidden"); lp.wait_for_timeout(200); check("lock: nothing shown until it is turned on", lp.evaluate(NOTES) == [])
-    lp.evaluate(HIDE, "visible"); lp.click("#wo-lock"); lp.wait_for_timeout(300); check("lock: button turns it on", lp.inner_text("#wo-lock") == "Lock screen: on")
+    lp.evaluate(HIDE, "visible"); lp.click("#wo-lock"); lp.wait_for_timeout(300); check("lock: button turns it on, and offers the rest alert if that failed", lp.inner_text("#wo-lock") == "Turn on rest alert")
     lp.click(".wo-card [data-a=tick]"); lp.evaluate(HIDE, "hidden"); lp.wait_for_timeout(300); nt = lp.evaluate(NOTES)
     check("lock: next set, rest and start time", len(nt) == 1 and nt[0][0] == "Pull" and "Face Pull, set 2 of 2 (25 × 15)" in nt[0][1] and "Rest ends" in nt[0][1] and "Started" in nt[0][1], nt)
     lp.evaluate("ui.tab='stock';redrawPage()")
@@ -190,6 +190,25 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
     lp.evaluate("ui.tab='stock';redrawPage()"); lp.reload(); lp.wait_for_timeout(300); check("lock: opening the app again lands on the workout", lp.query_selector(".wo-now") is not None)
     lp.evaluate("woLiveSave(null)"); lp.goto(base + "/?x#workout"); lp.wait_for_timeout(300); check("lock: old notification after finishing opens Workouts", lp.evaluate("ui.tab==='workouts'&&!ui.woOpen&&!location.hash"))
     lp.evaluate(HIDE, "hidden"); lp.wait_for_timeout(200); check("lock: nothing shown with no workout", lp.evaluate(NOTES) == [])
+    # rest alert (b110): the Worker and the push service are stood in for; tools/test-rest.mjs checks the Worker
+    posts = []
+    def rest(r):
+        q = r.request
+        if q.method == "POST": posts.append((q.url.rsplit("/", 1)[1], q.post_data_json))
+        r.fulfill(json={"key": "BKey", "ok": True})
+    cx.route("**/rest/*", rest); lp.evaluate(HIDE, "visible")
+    lp.evaluate("PushManager.prototype.subscribe=async()=>({endpoint:'https://web.push.apple.com/t',keys:{p256dh:'a',auth:'b'}})")
+    lp.evaluate("woStart('Pull',[{n:'Face Pull',note:'',rest:60,sets:[{hw:25,hr:15},{hw:25,hr:15},{hw:25,hr:15}]}]);ui.tab='workouts';redrawPage()"); lp.wait_for_timeout(300)
+    lp.click("#wo-lock"); lp.wait_for_timeout(300); check("alert: turned on with one tap", lp.inner_text("#wo-lock") == "Lock screen and rest alert: on", lp.inner_text("#wo-lock"))
+    lp.click(".wo-card [data-a=tick]"); lp.wait_for_timeout(200); end = lp.evaluate("woLive().restEnd")
+    check("alert: asked for when the rest starts, with the next set", len(posts) == 1 and posts[0][0] == "set" and posts[0][1]["at"] == end and "set 2 of 3 (25 × 15)" in posts[0][1]["body"], posts)
+    lp.click("[data-r='15']"); lp.wait_for_timeout(200); check("alert: +15 moves it", posts[-1][0] == "set" and posts[-1][1]["at"] == end + 15000, posts[-1])
+    lp.click("[data-r=skip]"); lp.wait_for_timeout(200); check("alert: Skip calls it off", posts[-1][0] == "cancel" and len(posts) == 3, posts)
+    lp.evaluate("woRestStart(3)"); lp.wait_for_timeout(300); check("alert: called off in the last seconds with the app open", [x[0] for x in posts[3:]] == ["set", "cancel"], posts[3:])
+    lp.evaluate(HIDE, "hidden"); lp.wait_for_timeout(200); check("alert: asked again if locked in those seconds", posts[-1][0] == "set" and len(posts) == 6)
+    cd = cx.new_cdp_session(lp); regs = []; cd.on("ServiceWorker.workerRegistrationUpdated", lambda e: regs.extend(e["registrations"])); cd.send("ServiceWorker.enable"); lp.wait_for_timeout(300)
+    cd.send("ServiceWorker.deliverPushMessage", {"origin": base, "registrationId": regs[-1]["registrationId"], "data": '{"kind":"rest","title":"Rest is over","body":"Next: Face Pull"}'}); lp.wait_for_timeout(400)
+    check("alert: replaces the lock screen note", lp.evaluate(NOTES) == [["Rest is over", "Next: Face Pull"]], lp.evaluate(NOTES))
     bf.close(); srv.shutdown()
     check("no page errors", not errs, errs)
     br.close()

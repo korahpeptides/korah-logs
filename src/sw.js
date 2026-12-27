@@ -104,3 +104,18 @@ self.addEventListener("notificationclick", (e) => {
     }),
   );
 });
+
+// Rest alert (b110): sent by worker-rest when a rest ends. iOS requires every push to show something.
+self.addEventListener("push", (e) => {
+  let m = {};
+  try {
+    m = e.data.json();
+  } catch (x) {}
+  e.waitUntil(
+    self.registration
+      .getNotifications({ tag: "workout" })
+      .then((l) => l.forEach((n) => n.close()))
+      .catch(() => {})
+      .then(() => self.registration.showNotification(m.title || "Rest is over", { body: m.body || "", tag: "workout", renotify: true, data: { open: "workout" } })),
+  );
+});

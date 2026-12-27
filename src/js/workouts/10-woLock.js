@@ -50,18 +50,27 @@ function woLockOpen() {
   ui.woEdit || (ui.woOpen = woLive() ? "live" : null);
 }
 // the button at the bottom of a workout. iOS only allows the permission question straight after a tap.
+// Someone who turned it on before the rest alert existed (b109) gets "Turn on rest alert" once.
 function woLockButton() {
-  var b = htmlEl('<button class="btn ghost" id="wo-lock" aria-pressed="' + woLockOn() + '">' + (woLockOn() ? "Lock screen: on" : "Show on lock screen") + "</button>");
+  var on = woLockOn(),
+    full = on && !!woPushSub(),
+    b = htmlEl('<button class="btn ghost" id="wo-lock" aria-pressed="' + full + '">' + (full ? "Lock screen and rest alert: on" : on ? "Turn on rest alert" : "Show on lock screen") + "</button>");
+  woPushPrepare();
   b.addEventListener("click", async function () {
-    var turnOn = !woLockOn();
-    if (turnOn && (await Notification.requestPermission()) !== "granted")
+    if (full) {
+      woPushOff();
+      localStorage.removeItem(WO_LOCK_KEY);
+      woLockClear();
+      redrawPage(1);
+      return toast("Lock screen display and rest alert are off.");
+    }
+    if (!on && (await Notification.requestPermission()) !== "granted")
       return toast("Notifications are off for this app. Turn them on in iPhone Settings, Notifications, then tap this again.");
-    try {
-      turnOn ? localStorage.setItem(WO_LOCK_KEY, "1") : localStorage.removeItem(WO_LOCK_KEY);
-    } catch (e) {}
-    turnOn || woLockClear();
+    localStorage.setItem(WO_LOCK_KEY, "1");
+    var ok = await woPushOn();
+    ok && woAlertSet();
     redrawPage(1);
-    toast(turnOn ? "On. Lock your phone to see it." : "Lock screen display is off.");
+    toast(ok ? "On. Lock your phone and it tells you when your rest is over." : "The rest alert could not be turned on. Check your connection and tap Turn on rest alert.");
   });
   return b;
 }
@@ -72,7 +81,7 @@ function woLockStart() {
   if (tapped || (woLive() && woLockOn())) woLockOpen();
   woLockClear();
   document.addEventListener("visibilitychange", function () {
-    document.visibilityState === "hidden" ? woLockShow() : woLockClear();
+    document.visibilityState === "hidden" ? (woLockShow(), woAlertHide()) : woLockClear();
   });
   if ("serviceWorker" in navigator)
     navigator.serviceWorker.addEventListener("message", function (e) {

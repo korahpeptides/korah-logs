@@ -4,6 +4,12 @@
 {
   "name": "rickspeptidetracker",
   "compatibility_date": "2026-10-01",
+  // Rest alert (b110): answers /rest/* only; every file in dist/personal is served before it is reached.
+  "main": "worker-rest/index.js",
   "assets": { "directory": "./dist/personal" },
+  "durable_objects": { "bindings": [{ "name": "REST", "class_name": "RestTimers" }] },
+  "migrations": [{ "tag": "rest-1", "new_sqlite_classes": ["RestTimers"] }],
+  // keeps the Worker's log in the dashboard, so a refused alert can be looked up
+  "observability": { "enabled": true },
   "workers_dev": true
 }

@@ -47,6 +47,7 @@ function woRestStart(secs) {
   L.restEnd = Date.now() + secs * 1000;
   L.restLen = secs;
   woLiveSave(L);
+  woAlertSet();
   try {
     woAudio = woAudio || new (window.AudioContext || window.webkitAudioContext)();
     woAudio.resume();
@@ -65,6 +66,7 @@ function woRestStart(secs) {
 }
 function woRestStop() {
   var L = woLive();
+  woAlertCancel();
   if (L && L.restEnd) {
     delete L.restEnd;
     woLiveSave(L);
@@ -101,6 +103,7 @@ function woTick() {
     x.textContent = L ? woClock((Date.now() - L.t0) / 1000) : "";
   });
   if (left > 0) {
+    woAlertTick(left);
     if (!bar) {
       bar = htmlEl(
         '<div class="wo-rest" id="wo-rest" role="timer"><i></i><button class="wo-rest-t" data-r="open"><b></b> rest</button><button data-r="-15">−15</button><button data-r="15">+15</button><button data-r="skip">Skip</button></div>',
@@ -118,7 +121,7 @@ function woTick() {
         L.restEnd = (L.restEnd || Date.now()) + 1000 * b.dataset.r;
         L.restLen = Math.max(L.restLen, (L.restEnd - Date.now()) / 1000);
         woLiveSave(L);
-        L.restEnd <= Date.now() ? woRestStop() : woTick();
+        L.restEnd <= Date.now() ? woRestStop() : (woAlertSet(), woTick());
       });
       document.body.appendChild(bar);
     }

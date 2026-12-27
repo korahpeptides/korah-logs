@@ -1,5 +1,8 @@
 # Changelog
 
+## b110 — 2026-12-27
+Workouts: a **Rest is over** alert that reaches a locked phone, with the next set on it; tapping it opens the workout. If the lock screen display was already on, tap **Turn on rest alert** at the bottom of a workout once. Changing or skipping the rest moves or cancels the alert, and none is sent when the app is open. It needs a connection when the rest starts. The personal tracker's Worker now has a small piece of code (`worker-rest/`) that holds the timer and sends the alert. No saved data changes. Personal tracker only.
+
 ## b109 — 2026-12-27
 Workouts: a workout in progress can show on the lock screen. Tap **Show on lock screen** at the bottom of a workout once and allow notifications. From then on, locking the phone or leaving the app during a workout puts up a notification with the next set, when the rest ends and when you started; tapping it opens the workout. It goes away when you come back or finish. It is a notification, not a ticking card: iOS keeps those for App Store apps. The choice is kept per device. No saved data changes. Personal tracker only.
 
