@@ -168,6 +168,29 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
         check(f"real export matches: {want}", got[:2] == want[:2] and abs(got[2] - want[2]) < 0.01, got)
         size = pg.evaluate("async t=>{const l=woFromHevy(woParseCsv(t)).list;return (await gzip(JSON.stringify(l))).length}", open(sys.argv[1], encoding="utf-8").read())
         print("compressed size in the synced copy:", size, "bytes")
+    # lock screen (b109): needs a real web address, a service worker and permission
+    import functools, http.server, threading
+    Hd = functools.partial(http.server.SimpleHTTPRequestHandler, directory=os.path.join(ROOT, "dist/personal")); Hd.log_message = lambda *a: None
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Hd); threading.Thread(target=srv.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{srv.server_address[1]}"
+    bf = pw.chromium.launch(channel="chromium")  # the full browser: the light headless one has no notifications
+    cx = bf.new_context(viewport={"width": 390, "height": 844}); cx.grant_permissions(["notifications"], origin=base)
+    cx.route("**/*", lambda r: r.continue_() if r.request.url.startswith(base) else r.abort())
+    lp = cx.new_page(); lp.on("pageerror", lambda e: errs.append(str(e))); lp.goto(base + "/"); lp.evaluate("navigator.serviceWorker.ready.then(()=>1)")
+    NOTES = "navigator.serviceWorker.ready.then(r=>r.getNotifications()).then(l=>l.map(n=>[n.title,n.body]))"
+    HIDE = "v=>{Object.defineProperty(document,'visibilityState',{value:v,configurable:true});document.dispatchEvent(new Event('visibilitychange'))}"
+    lp.evaluate("woStart('Pull',[{n:'Face Pull',note:'',rest:60,sets:[{hw:25,hr:15},{hw:25,hr:15}]}]);ui.tab='workouts';redrawPage()")
+    lp.evaluate(HIDE, "hidden"); lp.wait_for_timeout(200); check("lock: nothing shown until it is turned on", lp.evaluate(NOTES) == [])
+    lp.evaluate(HIDE, "visible"); lp.click("#wo-lock"); lp.wait_for_timeout(300); check("lock: button turns it on", lp.inner_text("#wo-lock") == "Lock screen: on")
+    lp.click(".wo-card [data-a=tick]"); lp.evaluate(HIDE, "hidden"); lp.wait_for_timeout(300); nt = lp.evaluate(NOTES)
+    check("lock: next set, rest and start time", len(nt) == 1 and nt[0][0] == "Pull" and "Face Pull, set 2 of 2 (25 × 15)" in nt[0][1] and "Rest ends" in nt[0][1] and "Started" in nt[0][1], nt)
+    lp.evaluate("ui.tab='stock';redrawPage()")
+    cx.service_workers[0].evaluate("async()=>{const n=(await registration.getNotifications())[0];self.dispatchEvent(new NotificationEvent('notificationclick',{notification:n}))}")
+    lp.wait_for_timeout(300); check("lock: tapping opens the workout and removes it", lp.query_selector(".wo-now") is not None and lp.evaluate(NOTES) == [])
+    lp.evaluate("ui.tab='stock';redrawPage()"); lp.reload(); lp.wait_for_timeout(300); check("lock: opening the app again lands on the workout", lp.query_selector(".wo-now") is not None)
+    lp.evaluate("woLiveSave(null)"); lp.goto(base + "/?x#workout"); lp.wait_for_timeout(300); check("lock: old notification after finishing opens Workouts", lp.evaluate("ui.tab==='workouts'&&!ui.woOpen&&!location.hash"))
+    lp.evaluate(HIDE, "hidden"); lp.wait_for_timeout(200); check("lock: nothing shown with no workout", lp.evaluate(NOTES) == [])
+    bf.close(); srv.shutdown()
     check("no page errors", not errs, errs)
     br.close()
 print("\n" + ("ALL PASSED" if not fails else f"{len(fails)} FAILED: " + ", ".join(fails)))

@@ -53,7 +53,7 @@
       }
     },
     "workouts": {
-      "minBytes": 70770,
+      "minBytes": 74405,
       "pieces": {
         "src/js/workouts/01-woExercises.js": 10341,
         "src/js/workouts/02-woLive.js": 14031,
@@ -63,7 +63,8 @@
         "src/js/workouts/06-woPlates.js": 7278,
         "src/js/workouts/07-woOverview.js": 9499,
         "src/js/workouts/08-woFocus.js": 7084,
-        "src/js/workouts/09-woHowTo.js": 1491
+        "src/js/workouts/09-woHowTo.js": 1491,
+        "src/js/workouts/10-woLock.js": 3635
       }
     }
   },
@@ -473,7 +474,15 @@
     "woFocusRow",
     "woStartForm",
     "woStreakLine",
-    "woHowTo"
+    "woHowTo",
+    "woLockCan",
+    "woLockOn",
+    "woLockText",
+    "woLockShow",
+    "woLockClear",
+    "woLockOpen",
+    "woLockButton",
+    "woLockStart"
   ],
   "_how": "Safety lock settings read by build.mjs. pieces: each file and the smallest size it may shrink to (90% of its size after b96). minBytes: the smallest the whole script may be (90% of current). If you deliberately remove a lot of code, lower these numbers in the same change. mustDefine: every top-level function the app has; if you delete or rename one on purpose, update this list in the same change."
 }

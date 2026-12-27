@@ -186,6 +186,7 @@ function restoreUnsaved(root, keep) {
   const e = migrateSites();
   (rememberSeen(),
     applyTheme(),
+    COMMUNITY || woLockStart(),
     redrawPage(),
     e && saveData(),
     syncReconnect(),

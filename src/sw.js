@@ -91,3 +91,16 @@ self.addEventListener("fetch", (e) => {
     );
   }
 });
+
+// Workout on the lock screen (b109): tapping it brings the app forward on the workout.
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  if (!e.notification.data || e.notification.data.open !== "workout") return;
+  e.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      if (!list.length) return self.clients.openWindow("./#workout");
+      list[0].postMessage({ open: "workout" });
+      return list[0].focus();
+    }),
+  );
+});

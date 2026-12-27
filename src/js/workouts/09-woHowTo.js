@@ -11,6 +11,9 @@ function woHowTo() {
       "<li>Tap <b>Finish set</b>. The rest timer starts and the next set comes up. Tap any set or exercise in the list to jump to it.</li>" +
       "<li><b>Plates</b> shows what to load on each side (barbell and machine exercises). <b>Rest</b> changes the timer. <b>Normal set</b> switches to warm-up, drop set or failure.</li>" +
       "<li>Tap <b>Finish</b> at the top when you are done. Only the sets you finished are saved.</li></ol>" +
+      "<p><b>See it on your lock screen</b></p><ol>" +
+      "<li>During a workout, scroll to the bottom, tap <b>Show on lock screen</b> and choose <b>Allow</b>. You do this once on each phone.</li>" +
+      "<li>Lock your phone. Your next set shows there; tap it to go back to the workout.</li></ol>" +
       '<p class="muted">Tapped <b>Hide</b>, or closed the app? Your workout is kept on that device. Open Workouts and tap <b>Continue</b>. <b>Progress</b> and <b>Calendar</b> show your weekly totals and the days you trained.</p></div></div>',
   );
 }

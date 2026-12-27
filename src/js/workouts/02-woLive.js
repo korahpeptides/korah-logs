@@ -224,6 +224,7 @@ function woEditor() {
     );
   });
   el.appendChild(htmlEl('<button class="btn ghost" data-a="addex">Add exercise</button>'));
+  if (live && woLockCan()) el.appendChild(woLockButton());
   if (live) el.appendChild(htmlEl('<button class="btn danger" data-a="discard">Discard workout</button>'));
   if (rout && doc.id) el.appendChild(htmlEl('<button class="btn danger" data-a="delrout">Delete routine</button>'));
   el.addEventListener("input", woEditorInput);
