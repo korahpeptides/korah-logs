@@ -1,5 +1,8 @@
 # Changelog
 
+## b108 — 2026-12-27
+Labs → Table now shows the newest draw in the first column, next to the test names, and older draws to the right, matching the bloodwork spreadsheet. The Draws list was already newest first. No saved data changes.
+
 ## b107 — 2026-12-26
 Instructions page brought up to date with the b106 menu: Settings, Labs (and Protocols in the personal tracker) are under More on a phone. New "Log your shots" section covers Log shot, the circles, Skip and undo. Added Split AM + PM, Pre-filled pen, the three-dot Share button in Safari on iOS 26, and labs in the list of what a backup holds. The personal tracker also gets a Workouts section. No saved data changes.
 
