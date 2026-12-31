@@ -11,7 +11,7 @@ function woCleanEx(list, needDone) {
           })
           .map(function (s) {
             var c = {};
-            ["w", "r", "d", "s", "t"].forEach(function (k) {
+            ["w", "r", "d", "s", "h", "t"].forEach(function (k) {
               if (s[k] != null && s[k] !== "") c[k] = s[k];
             });
             return c;

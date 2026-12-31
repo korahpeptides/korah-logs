@@ -111,6 +111,11 @@ function woBeep() {
 }
 // once a second: the workout clock and the rest bar
 function woTick() {
+  var C = woClockOn();
+  if (C) {
+    var inp = qs("#wf-" + C.xi + "-" + C.si + "-s");
+    if (inp) inp.value = woClock(woClockNow(C));
+  }
   var L = woLive(),
     bar = document.querySelector("#wo-rest"),
     left = L && L.restEnd ? Math.ceil((L.restEnd - Date.now()) / 1000) : 0;
@@ -267,6 +272,11 @@ function woEditorInput(e) {
     else if (row) {
       var v = k === "s" ? woSecs(t.value) : woNum(t.value),
         s = ex.sets[row.dataset.s];
+      // typing a time takes over from a running stopwatch
+      if (doc.mode === "live" && k === "s" && woClockOn(+box.dataset.x, +row.dataset.s)) {
+        delete doc.clock;
+        box.querySelector("[data-a=clock]").textContent = "Start timer";
+      }
       if (v == null) delete s[k];
       else s[k] = v;
       if (doc.mode === "live") woFocusRow(doc, +box.dataset.x, +row.dataset.s);
@@ -299,6 +309,14 @@ function woEditorClick(e) {
     xi = box ? +box.dataset.x : -1,
     ex = doc.ex[xi],
     si = row ? +row.dataset.s : -1;
+  // Hide leaves the stopwatch running; anything else that redraws or moves sets stops it first and keeps its time
+  if (doc.mode === "live" && ["clock", "step", "back"].indexOf(a) < 0) woClockStop();
+  if (a === "clock") {
+    woClockOn(xi, si) ? woClockStop() : woClockStart(xi, si);
+    ui.woX = xi;
+    ui.woS = si;
+    return redrawPage(1);
+  }
   if (a === "back") {
     if (ui.woEdit && ui.woEdit.was !== JSON.stringify(ui.woEdit.ex) + ui.woEdit.title && !confirm("Leave without saving your changes?")) return;
     ui.woEdit = null;

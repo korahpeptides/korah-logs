@@ -1,11 +1,14 @@
 /* ---------- workout in progress (b106): one set at a time, big enough to read at arm's length ---------- */
 // ui.woX = exercise shown on top, ui.woS = its set. Left empty, they follow the first set not ticked yet.
-var WO_STEP = { w: 5, r: 1, d: 5, s: 5 },
+var WO_STEP = { w: 5, r: 1, d: 5, s: 5, h: 1 },
   WO_KIND = { "": "Normal set", W: "Warm-up", D: "Drop set", F: "To failure" };
 function woOpenSet(ex) {
   return ex.sets.findIndex(function (s) { return !s.done; });
 }
 function woFocusNow(doc) {
+  // app reopened with a stopwatch running: back to the set being timed
+  var C = ui.woX == null && ui.woS == null && doc.mode === "live" && woClockOn();
+  if (C && doc.ex[C.xi] && doc.ex[C.xi].sets[C.si]) return { xi: C.xi, si: C.si };
   var xi = ui.woX != null && doc.ex[ui.woX] ? ui.woX : -1;
   if (xi < 0) {
     xi = doc.ex.findIndex(function (x) { return woOpenSet(x) > 0; });
@@ -46,12 +49,12 @@ function woFocusCards(doc, prevOf) {
   var steps = !s
     ? ""
     : '<div class="wo-card" data-s="' + si + '">' +
-      f
+      f.concat(["h"])
         .map(function (k) {
           var nm = woFieldName(k), id = "wf-" + xi + "-" + si + "-" + k;
           return (
-            '<div class="wo-stepper"><button data-a="step" data-f="' + k + '" data-by="-1" aria-label="Less ' + nm + '">' + svg("M4 10h12") + '</button><div><input id="' + id + '" data-k="' + k + '" inputmode="' + (k === "s" ? "text" : "decimal") + '" autocomplete="off" aria-label="' + nm + ", set " + (si + 1) + '" value="' + esc(woShow(k, s[k])) +
-            '" placeholder="' + esc(woShow(k, woHint(ex, si, k, prev)) || (k === "s" ? "0:00" : "0")) + '"><label for="' + id + '">' + (k === "w" ? nm : nm.toLowerCase()) + '</label></div><button data-a="step" data-f="' + k + '" data-by="1" aria-label="More ' + nm + '">' + svg("M10 4v12M4 10h12") + "</button></div>"
+            '<div class="wo-stepper"><button data-a="step" data-f="' + k + '" data-by="-1" aria-label="Less ' + nm + '">' + svg("M4 10h12") + '</button><div><input id="' + id + '" data-k="' + k + '" inputmode="' + (k === "s" ? "text" : "decimal") + '" autocomplete="off" aria-label="' + nm + ", set " + (si + 1) + '" value="' + esc(woShow(k, k === "s" && woClockOn(xi, si) ? woClockNow(woClockOn(xi, si)) : s[k])) +
+            '" placeholder="' + esc(k === "h" ? "–" : woShow(k, woHint(ex, si, k, prev)) || (k === "s" ? "0:00" : "0")) + '"><label for="' + id + '">' + (k === "w" ? nm : nm.toLowerCase()) + '</label></div><button data-a="step" data-f="' + k + '" data-by="1" aria-label="More ' + nm + '">' + svg("M10 4v12M4 10h12") + "</button></div>" + (k === "s" ? '<button class="btn ghost wo-timer" data-a="clock">' + woClockLabel(xi, si, s) + "</button>" : "")
           );
         })
         .join("") +
@@ -68,7 +71,7 @@ function woFocusCards(doc, prevOf) {
             var last = prev[i] && f.every(function (k) { return (x[k] != null ? x[k] : woHint(ex, i, k, prev)) === prev[i][k]; });
             return (
               '<button class="wo-setrow" data-a="pick" data-pick="' + i + '"' + (i === si ? ' data-on="1" aria-current="true"' : "") + (x.done ? ' data-done="1"' : "") + "><span>" + (x.t ? WO_KIND[x.t] : "Set " + (i + 1)) + "</span><b>" +
-              esc(woFocusText(f, function (k) { return x[k] != null ? x[k] : woHint(ex, i, k, prev); })) + "</b><i>" + (x.done ? "Done" : i === si ? "Now" : last ? "Same as last time" : "") + "</i></button>"
+              esc(woFocusText(f, function (k) { return x[k] != null ? x[k] : woHint(ex, i, k, prev); })) + (x.h != null ? " · " + fmt(x.h, 0) + " bpm" : "") + "</b><i>" + (x.done ? "Done" : i === si ? "Now" : last ? "Same as last time" : "") + "</i></button>"
             );
           })
           .join("") +
@@ -95,11 +98,46 @@ function woFocusCards(doc, prevOf) {
   }
   return out;
 }
+// b112: a stopwatch for a timed set. Kept in the live workout as clock = {xi, si, t0, base}, a start time rather than a
+// count, so it is still right after the phone was locked or the app was closed. Stopping writes the time into the set.
+function woClockOn(xi, si) {
+  var L = woLive(),
+    C = L && L.clock;
+  return C && (xi == null || (C.xi === xi && C.si === si)) ? C : null;
+}
+function woClockNow(C) {
+  return C.base + (Date.now() - C.t0) / 1000;
+}
+function woClockLabel(xi, si, s) {
+  return woClockOn(xi, si) ? "Stop timer" : s.s ? "Continue timer" : "Start timer";
+}
+function woClockStart(xi, si) {
+  var L = woLive();
+  woClockStop();
+  L.clock = { xi: xi, si: si, t0: Date.now(), base: L.ex[xi].sets[si].s || 0 };
+  woLiveSave(L);
+}
+function woClockStop() {
+  var L = woLive(),
+    C = woClockOn();
+  if (!C) return;
+  delete L.clock;
+  var s = L.ex[C.xi] && L.ex[C.xi].sets[C.si];
+  if (s) s.s = Math.max(1, Math.round(woClockNow(C)));
+  woLiveSave(L);
+}
 // minus and plus: starts from the grey suggestion when nothing is typed yet
 function woFocusStep(doc, xi, si, k, dir) {
   var ex = doc.ex[xi],
     s = ex.sets[si],
-    from = s[k] != null ? s[k] : woHint(ex, si, k, woPrevFor(doc)(ex.n)) || 0;
+    C = k === "s" && woClockOn(xi, si);
+  if (C) {
+    // running: move the clock itself
+    C.base = Math.max(woClockNow(C) + dir * WO_STEP.s, 0) - (Date.now() - C.t0) / 1000;
+    woDocSave();
+    return woTick();
+  }
+  var from = s[k] != null ? s[k] : woHint(ex, si, k, woPrevFor(doc)(ex.n)) || 0;
   s[k] = roundTo(Math.max(0, from + dir * WO_STEP[k]), 2);
   woDocSave();
   var box = qs("#wf-" + xi + "-" + si + "-" + k),
@@ -112,7 +150,7 @@ function woFocusRow(doc, xi, si) {
   var ex = doc.ex[xi],
     prev = woPrevFor(doc)(ex.n),
     row = document.querySelector('.wo-now .wo-setrow[data-pick="' + si + '"] b');
-  if (row) row.textContent = woFocusText(woFields(woExercise(ex.n).type), function (k) { return ex.sets[si][k] != null ? ex.sets[si][k] : woHint(ex, si, k, prev); });
+  if (row) row.textContent = woFocusText(woFields(woExercise(ex.n).type), function (k) { return ex.sets[si][k] != null ? ex.sets[si][k] : woHint(ex, si, k, prev); }) + (ex.sets[si].h != null ? " · " + fmt(ex.sets[si].h, 0) + " bpm" : "");
 }
 /* ---------- choosing what to start ---------- */
 function woStartForm() {

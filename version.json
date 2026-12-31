@@ -1,5 +1,5 @@
 {
-  "build": 111,
-  "date": "2026-12-27",
-  "note": "Workout minutes and name fixed when you finish"
+  "build": 112,
+  "date": "2026-12-31",
+  "note": "Workouts: timed sets get a stopwatch; heart rate per set"
 }

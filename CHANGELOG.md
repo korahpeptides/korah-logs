@@ -1,5 +1,8 @@
 # Changelog
 
+## b112 — 2026-12-31
+Workouts: **time and heart rate.** A timed set (Sled Push (Duration), planks, cardio) has a **Start timer** button under its time. Tap it when you start, **Stop timer** when you finish, and the stopped time goes into the set. It keeps counting if the phone locks or the app closes, and finishing the set stops it too. Every set also has a **Heart rate** box with minus and plus, and the set rows show it as "bpm". Both are saved with the workout and are optional. Personal tracker only.
+
 ## b111 — 2026-12-27
 Workouts: **minutes.** If a routine was opened more than 30 minutes before the first finished set, the clock and the date start from that set. If a workout is left open for more than 30 minutes after the last set, the minutes stop at that set. If it still comes to over 4 hours, Finish shows when it was opened and asks for the real start and minutes. **Name.** The name is no longer a box you can change by accident: Finish shows it with a Rename button, and no box is selected when the form opens. The name at the top of a workout is plain text too. Personal tracker only.
 

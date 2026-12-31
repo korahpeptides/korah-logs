@@ -131,6 +131,7 @@ html .wo-stepper svg{width:20px;height:20px}
 html .wo-stepper input{border:0;background:none;text-align:center;font-size:48px;line-height:52px;height:54px;font-weight:600;letter-spacing:-1.6px;padding:0;border-radius:12px;color:var(--ink)}
 html .wo-stepper input::placeholder{color:var(--ink);opacity:.88}
 html .wo-stepper label{font-size:14px;line-height:18px;color:var(--ink-2)}
+html .wo-card>.wo-timer{min-height:44px}
 html .wo-last{margin:0;text-align:center;font-size:14px;color:var(--ink-2)}
 html .wo-last .wo-prev{font-size:14px;color:inherit}
 html .wo-card>.btn{min-height:52px;border-radius:16px;font-size:16px}

@@ -145,7 +145,7 @@ function woFields(type) {
   return { wr: ["w", "r"], r: ["r"], s: ["s"], ds: ["d", "s"], wds: ["w", "d", "s"] }[type] || ["w", "r"];
 }
 function woFieldName(k) {
-  return { w: "lbs", r: "Reps", s: "Time", d: "Distance" }[k];
+  return { w: "lbs", r: "Reps", s: "Time", d: "Distance", h: "Heart rate" }[k];
 }
 function woShow(k, v) {
   return v == null || v === "" ? "" : k === "s" ? woClock(v) : fmt(v, 2).replace(/,/g, "");
@@ -156,6 +156,7 @@ function woSetText(s) {
   else if (s.r != null) p.push(fmt(s.r, 0) + " reps");
   if (s.d != null) p.push("distance " + fmt(s.d, 2));
   if (s.s) p.push(woClock(s.s));
+  if (s.h != null) p.push(fmt(s.h, 0) + " bpm");
   return p.join(" · ") || "–";
 }
 function woList() {
