@@ -46,8 +46,8 @@ NOON = "2027-01-06T12:00:00-07:00"
 with sync_playwright() as pw:
     br = pw.chromium.launch(channel="chromium")  # the small headless browser blocks notifications
 
-    def page(variant="personal", clock=None, zone="America/Phoenix", width=390, light=False):
-        cx = br.new_context(viewport={"width": width, "height": 844}, timezone_id=zone, locale="en-US", permissions=["notifications"], service_workers="block")
+    def page(variant="personal", clock=None, zone="America/Phoenix", width=390, ua=None):
+        cx = br.new_context(**({"user_agent": ua} if ua else {}), viewport={"width": width, "height": 844}, timezone_id=zone, locale="en-US", permissions=["notifications"], service_workers="block")
         pg = cx.new_page()
         pg.errs = []
         pg.on("pageerror", lambda e: pg.errs.append(str(e)))
@@ -274,7 +274,7 @@ with sync_playwright() as pw:
         pg.evaluate("()=>{window.answer=410;appData.protocols=[P('p','b')];shotSoon(true)}")
         pg.wait_for_timeout(900)
         return pg.evaluate("()=>[!!shotSub(),appData.alerts.length,txt(qs('#toast'))]")
-    t("when the phone has turned them off, the app says so", dropped, lambda o: o[0] is False and o[1] == 0 and "turned shot reminders off" in o[2])
+    t("when the phone has turned them off, the app says so", dropped, lambda o: o[0] is False and o[1] == 0 and "Shot reminders were turned off on this" in o[2])
 
     def off(pg):
         pg.evaluate(ALERTS)
@@ -290,7 +290,30 @@ with sync_playwright() as pw:
         pg.wait_for_timeout(300)
         return on, kept, pg.evaluate("()=>[last().list.length,!!shotSub(),appData.alerts.length,txt(qs('#shot-on'))]")
     t("Settings shows the next one; turning off ends them, and says so if it can't", off,
-      lambda o: o[0][0] == "Turn off on this device" and o[0][1].startswith("Next reminder:") and o[1] and o[2] == [0, False, 0, "Turn on shot reminders"])
+      lambda o: o[0][0].startswith("Turn off on this ") and o[0][1].startswith("Next reminder:") and o[1] and o[2][:3] == [0, False, 0] and o[2][3].startswith("Turn on for this "))
+    # b115: each device is named, and a test says where it goes
+    UAS = {"iPhone": "Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148",
+           "Windows computer": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"}
+
+    def devices(pg):
+        pg.evaluate(ALERTS)
+        pg.evaluate("""()=>{appData.protocols=[P('p','b')];appData.alerts=[{id:'dphone',zone:shotZone(),sub:JSON.parse(localStorage.getItem('shots:sub'))},{id:'d2',zone:'America/Phoenix',name:'iPad',sub:{endpoint:'https://web.push.apple.com/2'}},{id:'d3',zone:'America/Phoenix',sub:{endpoint:'https://fcm.googleapis.com/3'}}];show('settings')}""")
+        pg.wait_for_timeout(900)
+        rows = lambda: pg.evaluate("()=>[...document.querySelectorAll('#shot-devs li')].map(x=>[...x.children].map(txt).join(': '))")
+        on = rows()
+        name = pg.evaluate("()=>appData.alerts[0].name")
+        btn = pg.evaluate("()=>txt(qs('#shot-test'))")
+        pg.click("#shot-test")
+        pg.wait_for_timeout(100)
+        said = pg.evaluate("()=>[txt(qs('#toast')),last().list[0][1],last().sub.endpoint]")
+        pg.click("#shot-on")
+        pg.wait_for_timeout(300)
+        return {"on": on, "name": name, "btn": btn, "said": said, "off": rows(), "wide": pg.evaluate("()=>document.documentElement.scrollWidth>innerWidth+1")}
+    for kind, ua in UAS.items():
+        t(f"{kind}: Settings lists the devices, and the test names this one", devices,
+          lambda o, k=kind: o["on"] == [f"This {k}: On", "Computer or Android device: On", "iPad: On"] and o["name"] == k and o["btn"] == f"Send a test to this {k}"
+          and ("Lock your iPhone now" in o["said"][0] if k == "iPhone" else "doesn’t go to your phone" in o["said"][0] and "Lock" not in o["said"][0])
+          and o["said"][1:] == [["test"], "https://web.push.apple.com/x"] and o["off"][0] == f"This {k}: Off" and not o["wide"], ua=ua, width=360)
     t("turning the workout alert off leaves shot reminders on",
       "async()=>{let un=0;const R={pushManager:{getSubscription:async()=>({unsubscribe:()=>un++})},getNotifications:async()=>[]};Object.defineProperty(navigator.serviceWorker,'ready',{get:async()=>R});localStorage.setItem('shots:dev','d1');localStorage.setItem('shots:sub','{\"endpoint\":\"x\"}');woPushOff();await new Promise(r=>setTimeout(r,50));const a=un;localStorage.removeItem('shots:dev');woPushOff();await new Promise(r=>setTimeout(r,50));return [a,un]}",
       lambda o: o == [0, 1])
