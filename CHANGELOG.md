@@ -1,5 +1,8 @@
 # Changelog
 
+## b115 — 2027-01-01
+Shot reminders (personal tracker only): Settings now lists which devices have reminders on, by name, and shows whether this one does. The buttons name the device too ("Send a test to this iPhone"), and a test sent from a computer says it doesn't go to the phone instead of asking you to lock it. The messages for blocked notifications now fit the device. A device turned on before this build gets its name the next time the tracker is opened on it.
+
 ## b114 — 2027-01-01
 Five additions. No saved data is changed or removed.
 

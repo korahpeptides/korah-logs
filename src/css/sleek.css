@@ -263,3 +263,8 @@ html .cktable th:first-child, html .cktable td:first-child { padding-left: 20px;
   html .stk .listrow > span:nth-child(3) { order: 1; flex: 1 0 100%; margin-left: 0; }
 }
 html .stk .listrow .pill { display: table; }
+
+/* b115: which devices have shot reminders on */
+html .shotdevs { list-style: none; margin: 0 0 14px; padding: 0; }
+html .shotdevs li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--rule-soft); font-size: 15px; }
+html .shotdevs li:last-child { border-bottom: 1px solid var(--rule-soft); }

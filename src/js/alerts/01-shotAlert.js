@@ -27,6 +27,21 @@ function shotSub() {
     return null;
   }
 }
+// b115: what this device is called in Settings and on the test button
+function shotKind() {
+  var u = navigator.userAgent;
+  if (/iPhone|iPod/.test(u)) return "iPhone";
+  if (/iPad/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1)) return "iPad";
+  if (/Android/.test(u)) return /Mobile/.test(u) ? "Android phone" : "Android tablet";
+  return /Windows/.test(u) ? "Windows computer" : /Macintosh/.test(u) ? "Mac" : "computer";
+}
+var shotHandheld = function () {
+  return /^(iP|Android)/.test(shotKind());
+};
+// a device turned on before b115 has no name until the tracker is next opened on it
+function shotNameOf(r) {
+  return r.name || (/apple\.com/.test((r.sub || {}).endpoint || "") ? "Apple device" : "Computer or Android device");
+}
 var shotZone = function () {
   return Intl.DateTimeFormat().resolvedOptions().timeZone || "";
 };
@@ -121,7 +136,7 @@ async function shotSend() {
         delete sent[r.id];
         if (own) {
           shotForget();
-          toast("Your phone turned shot reminders off. Turn them on again in Settings.");
+          toast("Shot reminders were turned off on this " + shotKind() + ". Turn them on again in Settings.");
         } else {
           appData.alerts = appData.alerts.filter(function (x) { return x.id !== r.id; });
           saveData();
@@ -148,10 +163,11 @@ function shotRecord(sub) {
   var id = shotRead(SHOT_DEV),
     r = (appData.alerts = appData.alerts || []).find(function (x) { return x.id === id; }),
     zone = shotZone();
-  if (r && r.zone === zone && r.sub && r.sub.endpoint === sub.endpoint) return;
+  if (r && r.zone === zone && r.name === shotKind() && r.sub && r.sub.endpoint === sub.endpoint) return;
   if (!r) appData.alerts.push((r = { id: id }));
   r.sub = { endpoint: sub.endpoint, keys: sub.keys };
   r.zone = zone;
+  r.name = shotKind();
   saveData();
 }
 function shotCache(lines) {
@@ -173,7 +189,11 @@ function shotForget() {
 // iOS only allows the permission question straight after a tap
 async function shotTurnOn() {
   if (Notification.permission !== "granted" && (await Notification.requestPermission()) !== "granted")
-    return toast("Notifications are off for this app. Turn them on in iPhone Settings, Notifications, then tap this again.");
+    return toast(
+      shotHandheld()
+        ? "Notifications are off for this app. Turn them on in your " + shotKind() + "’s Settings, under Notifications, then tap this again."
+        : "Notifications are blocked for this site. Click the icon beside the web address, allow notifications, then click this again.",
+    );
   var pub = localStorage.getItem(WO_PUSH_PUB);
   try {
     if (!pub) {
@@ -189,7 +209,7 @@ async function shotTurnOn() {
     return toast("Reminders could not be turned on. Check your connection and try again.");
   }
   redrawPage(2);
-  toast(shotState === "ok" ? "Shot reminders are on for this device." : "On, but the reminder service could not be reached. It tries again next time you open the app.");
+  toast(shotState === "ok" ? "Shot reminders are on for this " + shotKind() + "." : "On, but the reminder service could not be reached. It tries again next time you open the app.");
 }
 async function shotTurnOff() {
   var sub = shotSub();
@@ -206,7 +226,7 @@ async function shotTurnOff() {
       .then(function (s) { return s && s.unsubscribe(); })
       .catch(function () {});
   redrawPage(2);
-  toast("Shot reminders are off for this device.");
+  toast("Shot reminders are off for this " + shotKind() + ".");
 }
 async function shotTest() {
   var sub = shotSub();
@@ -215,7 +235,7 @@ async function shotTest() {
   list.unshift([Date.now() + 1e4, ["test"]]);
   try {
     if (!(await shotPost(sub, list)).ok) throw 0;
-    toast("Lock your phone now. A test reminder arrives in about 10 seconds.");
+    toast(shotHandheld() ? "Lock your " + shotKind() + " now. The test arrives in about 10 seconds." : "The test arrives on this " + shotKind() + " in about 10 seconds. It doesn’t go to your phone.");
   } catch (e) {
     toast("The reminder service could not be reached. Check your connection.");
   }
@@ -228,9 +248,10 @@ function shotStateText() {
 function shotPanel() {
   var n = appData.settings,
     on = !!shotSub(),
-    others = (appData.alerts || []).filter(function (x) { return x.id !== shotRead(SHOT_DEV); }).length,
+    kind = shotKind(),
+    others = (appData.alerts || []).filter(function (x) { return x.id !== shotRead(SHOT_DEV); }).map(shotNameOf).sort(),
     e = htmlEl(
-      '<div class="panel" id="shot-panel"><h2>Shot reminders' + (on ? '<span class="pill done">On</span>' : "") + "</h2><div class=\"pbody\"></div></div>",
+      '<div class="panel" id="shot-panel"><h2>Shot reminders</h2><div class="pbody"></div></div>',
     ),
     box = e.querySelector(".pbody");
   if (!woLockCan()) {
@@ -240,12 +261,13 @@ function shotPanel() {
   }
   woPushPrepare();
   box.innerHTML =
-    '<p class="tiny muted" style="margin:0 0 12px">A notification when a shot is due, even with the phone locked. It leaves out anything you have logged or skipped. Turn it on once on each device that should remind you' +
-    (others ? " (" + others + " other device" + (others === 1 ? " has" : "s have") + " it on)" : "") +
-    ".</p>" +
+    '<p class="tiny muted" style="margin:0 0 12px">A notification when a shot is due, even with the phone locked. It leaves out anything you have logged or skipped. Each device is turned on separately.</p>' +
+    '<ul class="shotdevs" id="shot-devs"><li><span>This ' + esc(kind) + '</span><span class="pill' + (on ? " done" : "") + '">' + (on ? "On" : "Off") + "</span></li>" +
+    others.map(function (x) { return "<li><span>" + esc(x) + '</span><span class="pill done">On</span></li>'; }).join("") +
+    "</ul>" +
     (on ? '<p class="tiny" id="shot-state" style="margin:0 0 12px"></p>' : "") +
-    '<div class="row" style="margin-bottom:16px"><button class="btn' + (on ? " ghost" : "") + '" id="shot-on">' + (on ? "Turn off on this device" : "Turn on shot reminders") + "</button>" +
-    (on ? '<button class="btn ghost" id="shot-test">Send a test</button>' : "") +
+    '<div class="row" style="margin-bottom:16px"><button class="btn' + (on ? " ghost" : "") + '" id="shot-on">' + (on ? "Turn off on this " + esc(kind) : "Turn on for this " + esc(kind)) + "</button>" +
+    (on ? '<button class="btn ghost" id="shot-test">Send a test to this ' + esc(kind) + "</button>" : "") +
     '</div><div class="fgrid"><div class="field"><label for="shot-time">Shots with no time set</label><input type="time" id="shot-time" value="' + esc(n.shotTime || "09:00") +
     '"><span class="hint">A protocol with its own time uses that. AM and PM shots with no time use 8:00 AM and 8:00 PM.</span></div>' +
     '<div class="field"><label for="shot-again">Remind me again if it isn’t logged</label><select id="shot-again">' +
@@ -309,8 +331,8 @@ function shotHowTo() {
   return htmlEl(
     '<div class="panel howto"><h2><span class="hdrwrap"><span class="pill">Optional</span>Get a reminder when a shot is due</span><button class="btn sm" data-go="settings">Go to Settings</button></h2><div class="pbody"><ol>' +
       "<li>On your phone, open the tracker from its icon on your home screen. Reminders don’t work from a Safari tab.</li>" +
-      "<li>Tap <b>More</b>, then <b>Settings</b>. Under <b>Shot reminders</b>, tap <b>Turn on shot reminders</b> and choose <b>Allow</b>.</li>" +
-      "<li>Tap <b>Send a test</b> and lock your phone. The test arrives in about 10 seconds.</li></ol>" +
-      '<p class="muted">Shots due at the same time come as one reminder, and anything you have already logged or skipped is left out. With sync on, a shot logged on your computer takes the reminder off your phone too. Reminders are set two weeks ahead each time you open the app.</p></div></div>',
+      "<li>Tap <b>More</b>, then <b>Settings</b>. Under <b>Shot reminders</b>, tap <b>Turn on for this iPhone</b> and choose <b>Allow</b>.</li>" +
+      "<li>Tap <b>Send a test to this iPhone</b> and lock it. The test arrives in about 10 seconds.</li></ol>" +
+      '<p class="muted">Each device is turned on separately, and a test goes only to the one you press it on. Shots due at the same time come as one reminder, and anything you have already logged or skipped is left out. With sync on, a shot logged on your computer takes the reminder off your phone too. Reminders are set two weeks ahead each time you open the app.</p></div></div>',
   );
 }
