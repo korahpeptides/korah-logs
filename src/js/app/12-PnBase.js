@@ -1,14 +1,18 @@
 
+// b113: the line between the bars follows the route, unless the wording was changed in "Save wording as default"
+const LABEL_SUBQ = "For subcutaneous use",
+  LABEL_ROUTES = { IM: "For intramuscular use", Oral: "For oral use", Nasal: "For nasal use", Topical: "For topical use" };
 function PnBase(e) {
   const t = compoundById(e.compoundId) || { name: "" },
     n = appData.settings.labelDefaults || {},
     a = toNum(e.bacMl) ? toNum(e.vialMg) / toNum(e.bacMl) : 0,
-    s = appData.protocols.find((t) => t.compoundId === e.compoundId && t.active);
+    s = appData.protocols.find((t) => t.compoundId === e.compoundId && t.active),
+    use = LABEL_ROUTES[(s && s.route) || t.route] || LABEL_SUBQ;
   let o = "";
   if (s && a) {
     const e = doseOn(s, todayIso()),
       t = (toMg(e.dose, e.unit) / a) * UNITS_PER_ML;
-    o = `${fmt(t, t < 10 ? 1 : 0)}u = ${fmt(toNum(e.dose), 3)}${"iu" === e.unit ? "IU" : e.unit}`;
+    o = `${fmt(t, 1)}u = ${fmt(toNum(e.dose), 3)}${"iu" === e.unit ? "IU" : e.unit}`;
   }
   return Object.assign(
     {
@@ -16,10 +20,10 @@ function PnBase(e) {
       name: t.name,
       under: a ? n.under || "Injection" : "Lyophilised powder",
       strength: a
-        ? `${fmt(toNum(e.vialMg), 0)}${isIU(t) ? "IU" : "MG"}/${fmt(toNum(e.bacMl), toNum(e.bacMl) % 1 ? 1 : 0)}ML`
-        : `${fmt(toNum(e.vialMg), 0)}${isIU(t) ? "IU" : "MG"}`,
+        ? `${fmt(toNum(e.vialMg), 2)}${isIU(t) ? "IU" : "MG"}/${fmt(toNum(e.bacMl), 2)}ML`
+        : `${fmt(toNum(e.vialMg), 2)}${isIU(t) ? "IU" : "MG"}`,
       note: a ? "Multi dose vial" : "Reconstitute before use",
-      between: n.between || "For subcutaneous use",
+      between: n.between && n.between !== LABEL_SUBQ ? n.between : use,
       bottom: o,
       small: n.small || "",
       made: e.vendor ? `MFG: ${e.vendor}` : n.made || "",
@@ -28,6 +32,7 @@ function PnBase(e) {
       coa: e.coa || "",
     },
     e.label || {},
+    (e.label || {}).between === LABEL_SUBQ ? { between: use } : {},
   );
 }
 // ---- Label layout (personal build): per-line size, bold, show/hide and order, QR size and position ----

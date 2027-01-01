@@ -183,11 +183,11 @@ function woDetail(w) {
   return el;
 }
 function woCsv() {
-  var rows = [["workout", "start", "end", "exercise", "note", "set", "type", "weight_lbs", "reps", "distance", "seconds"]];
+  var rows = [["workout", "start", "end", "exercise", "note", "set", "type", "weight_lbs", "reps", "distance", "seconds", "heart_rate_bpm"]];
   woList().forEach(function (w) {
     w.ex.forEach(function (x) {
       x.sets.forEach(function (s, i) {
-        rows.push([w.title, w.start, w.end, x.n, x.note || "", i + 1, { W: "warm-up", D: "drop", F: "failure" }[s.t] || "normal", s.w, s.r, s.d, s.s]);
+        rows.push([w.title, w.start, w.end, x.n, x.note || "", i + 1, { W: "warm-up", D: "drop", F: "failure" }[s.t] || "normal", s.w, s.r, s.d, s.s, s.h]);
       });
     });
   });

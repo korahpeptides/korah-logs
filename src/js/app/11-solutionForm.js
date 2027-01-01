@@ -208,7 +208,10 @@ function calendarView() {
   const d = htmlEl(`<div class="panel"><h2>${esc(ui.calDay === todayIso() ? "Today" : longDate(ui.calDay))}<span>${dayRing(ui.calDay).of && ui.calDay <= todayIso() ? `${dayRing(ui.calDay).taken} of ${dayRing(ui.calDay).of}` : ""}</span></h2><div id="dd"></div></div>`),
     c = d.querySelector("#dd"),
     u = dueOn(ui.calDay),
-    p = logsOn(ui.calDay).filter((e) => !e.protocolId || !u.some((t) => t.id === e.protocolId));
+    // b113: everything logged that day that isn't shown under its protocol below: one-offs, off-schedule shots
+    // and a second shot of the same protocol (before, a second one was hidden)
+    shown = new Set(u.flatMap((e) => doseSlots(e, ui.calDay).map((x) => (logFor(e.id, ui.calDay, x) || {}).id))),
+    p = logsOn(ui.calDay).filter((e) => !shown.has(e.id));
   u.length ||
     p.length ||
     c.appendChild(htmlEl('<div class="empty tiny">Nothing logged or scheduled on this day.</div>'));
@@ -229,17 +232,33 @@ function calendarView() {
     const t = compoundById(e.compoundId);
     c.appendChild(
       htmlEl(
-        `<div style="padding:11px 16px;border-bottom:1px solid var(--rule-soft)">\n      <div class="spread"><div><b>${esc(t ? t.name : "—")}</b>\n        <div class="tiny muted">${esc(fmtAmount(toNum(e.doseMg), t))}${e.site ? " · " + esc(siteLabel(e)) : ""} · ${e.protocolId && protocolById(e.protocolId) ? "protocol paused" : "one-off"}</div></div>\n      ${e.protocolId && protocolById(e.protocolId) ? "" : `<button class="btn ghost sm" data-clear="${e.id}">Clear</button>`}</div></div>`,
+        `<div style="padding:11px 16px;border-bottom:1px solid var(--rule-soft)">\n      <div class="spread"><div><b>${esc(t ? t.name : "—")}</b>\n        <div class="tiny muted">${"taken" === e.status ? esc(fmtAmount(toNum(e.doseMg), t)) : esc(e.status)}${e.at && "taken" === e.status ? " · " + esc(clockTime(new Date(e.at))) : ""}${e.site ? " · " + esc(siteLabel(e)) : ""} · ${extraLogText(e)}</div></div>\n      <button class="btn ghost sm" data-clear="${e.id}">Clear</button></div></div>`,
       ),
     );
   }
   return (o.appendChild(d), o);
 }
+// b113: why a log isn't under a scheduled dose that day
+function extraLogText(g) {
+  const p = g.protocolId && protocolById(g.protocolId);
+  return !p
+    ? "one-off"
+    : isDue(p, g.date)
+      ? "second log that day"
+      : pausedOn(p, g.date) || (!p.active && (!p.pausedFrom || g.date >= p.pausedFrom))
+        ? "protocol paused"
+        : scheduleKnown(p, g.date)
+          ? "not scheduled that day"
+          : "from before the saved schedule";
+}
+const HIST_PAGE = 50; // b113: the list draws this many at a time; drawing every shot took longer with each one logged
 function historyList() {
-  const e = appData.logs
+  const all = appData.logs
       .filter((t) => !ui.histComp || t.compoundId === ui.histComp)
       .slice()
       .sort((e, t) => ((e.at || e.date) < (t.at || t.date) ? 1 : -1)),
+    max = ui.histN || HIST_PAGE,
+    e = all.slice(0, max),
     t = htmlEl(
       '<div class="panel" style="overflow:auto"><table><thead><tr>\n    <th>When</th><th>Compound</th><th class="num">Dose</th><th class="num">Units</th><th class="num">Purged</th>\n    <th>Site</th><th>Vial</th><th>Status</th><th>Notes</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>',
     ),
@@ -252,11 +271,16 @@ function historyList() {
       s = t.at ? new Date(t.at) : parseDate(t.date);
     n.appendChild(
       htmlEl(
-        `<tr>\n      <td>${esc(shortDate(t.date))}<div class="tiny muted">${t.at ? esc(clockTime(s)) : ""}${t.slot ? " · " + slotLabel(t.slot) + " dose" : ""}</div></td>\n      <td>${e ? `<button class="hcomp" data-hcomp="${esc(t.compoundId)}">${esc(e.name)}</button>` : "—"}</td>\n      <td class="num">${esc(fmtAmount(toNum(t.doseMg), e))}</td>\n      <td class="num">${t.units ? fmt(toNum(t.units), 1) : "—"}</td>\n      <td class="num">${toNum(t.purgeUnits) ? fmt(toNum(t.purgeUnits), 1) + "u" : "—"}</td>\n      <td>${esc(t.site ? siteLabel(t) : "—")}</td>\n      <td class="tiny">${t.bacMl ? esc(`${fmt(toNum(t.vialMg), 2)} ${massUnit(e)} in ${fmt(toNum(t.bacMl), 2)} mL` + (a && a.lot ? " · " + a.lot : "")) : a ? esc(`${a.vialMg} ${massUnit(e)}` + (a.lot ? " · " + a.lot : "")) : "—"}</td>\n      <td><span class="pill ${"taken" === t.status ? "done" : "late"}">${esc(t.status)}</span></td>\n      <td class="tiny">${esc(t.notes || "")}</td>\n      <td class="num"><button class="btn ghost sm" data-clear="${t.id}">Delete</button></td></tr>`,
+        `<tr>\n      <td>${esc(shortDate(t.date))}<div class="tiny muted">${t.at ? esc(clockTime(s)) : ""}${t.slot ? " · " + slotLabel(t.slot) + " dose" : ""}</div></td>\n      <td>${e ? `<button class="hcomp" data-hcomp="${esc(t.compoundId)}">${esc(e.name)}</button>` : "—"}</td>\n      <td class="num">${esc(fmtAmount(toNum(t.doseMg), e))}</td>\n      <td class="num">${t.units ? fmt(toNum(t.units), 1) : "—"}</td>\n      <td class="num">${toNum(t.purgeUnits) ? fmt(toNum(t.purgeUnits), 1) + "u" : "—"}</td>\n      <td>${esc(t.site ? siteLabel(t) : "—")}</td>\n      <td class="tiny">${t.bacMl ? esc(`${fmt(toNum(t.vialMg), 2)} ${massUnit(e)} in ${fmt(toNum(t.bacMl), 2)} mL` + (a && a.lot ? " · " + a.lot : "")) : a ? esc(`${a.vialMg} ${massUnit(e)}` + (a.lot ? " · " + a.lot : "")) : "—"}</td>\n      <td><span class="pill ${"taken" === t.status ? "done" : "skipped" === t.status ? "" : "late"}">${esc(t.status)}</span></td>\n      <td class="tiny">${esc(t.notes || "")}</td>\n      <td class="num"><button class="btn ghost sm" data-clear="${t.id}">Delete</button></td></tr>`,
       ),
     );
   }
-  return t;
+  if (all.length <= max) return t;
+  const box = htmlEl(`<div class="stack" style="gap:12px"><button class="btn ghost" id="hist-more">Show older (${all.length - max} more)</button></div>`);
+  box.querySelector("#hist-more").addEventListener("click", () => {
+    ((ui.histN = max + HIST_PAGE), redrawPage(2));
+  });
+  return (box.prepend(t), box);
 }
 function finishedTable() {
   const e = appData.batches.filter((e) => "finished" === e.status),

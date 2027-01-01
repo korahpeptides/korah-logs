@@ -127,7 +127,7 @@ function insStats(start, end) {
       });
     });
     var extra = (appData.logs || []).filter(function (l) {
-      return l.protocolId === p.id && l.status === "taken" && inPer(l) && !isDue(p, insLogDate(l));
+      return l.protocolId === p.id && l.status === "taken" && inPer(l) && !isDue(p, insLogDate(l)) && scheduleKnown(p, insLogDate(l));
     }).length;
     var g = doseOn(p, end),
       run = insRunStart(c.id, end),

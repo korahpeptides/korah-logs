@@ -45,6 +45,7 @@ function woFocusCards(doc, prevOf) {
   var f = woFields(woExercise(ex.n).type),
     prev = prevOf(ex.n),
     s = ex.sets[si],
+    up = f[0] === "w" ? woJump(ex.n, prev) : null, // started heavier than that set was last time: say why
     svg = function (d) { return '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="' + d + '"/></svg>'; };
   var steps = !s
     ? ""
@@ -58,7 +59,7 @@ function woFocusCards(doc, prevOf) {
           );
         })
         .join("") +
-      '<p class="wo-last">' + (prev[si] ? 'Last time <span class="wo-prev">' + esc(woFocusText(f, function (k) { return prev[si][k]; })) + "</span>" : '<span class="wo-prev">No earlier set to compare</span>') + "</p>" +
+      '<p class="wo-last">' + (prev[si] ? 'Last time <span class="wo-prev">' + esc(woFocusText(f, function (k) { return prev[si][k]; })) + "</span>" + (up && si < up.at ? ", and you went up to " + esc(woShow("w", up.w)) + " lbs" : "") : '<span class="wo-prev">No earlier set to compare</span>') + "</p>" +
       '<button class="btn' + (s.done ? " ghost" : "") + '" data-a="tick" aria-pressed="' + !!s.done + '">' + (s.done ? "Undo set " : "Finish set ") + (si + 1) + "</button></div>";
   out.push(
     htmlEl(
@@ -137,13 +138,28 @@ function woFocusStep(doc, xi, si, k, dir) {
     woDocSave();
     return woTick();
   }
-  var from = s[k] != null ? s[k] : woHint(ex, si, k, woPrevFor(doc)(ex.n)) || 0;
-  s[k] = roundTo(Math.max(0, from + dir * WO_STEP[k]), 2);
+  var prev = woPrevFor(doc)(ex.n);
+  if (k === "h") {
+    // b113: from the last heart rate there is, else 120; going below 30 empties the box
+    var h = s.h != null ? s.h : woLastHr(doc, xi, si, prev);
+    s.h = h == null ? 120 : h + dir;
+    if (s.h < 30) delete s.h;
+  } else {
+    var from = s[k] != null ? s[k] : woHint(ex, si, k, prev) || 0;
+    s[k] = roundTo(Math.max(0, from + dir * WO_STEP[k]), 2);
+  }
   woDocSave();
   var box = qs("#wf-" + xi + "-" + si + "-" + k),
     row = document.querySelector('.wo-setrow[data-pick="' + si + '"] b');
   if (box) box.value = woShow(k, s[k]);
   if (row) woFocusRow(doc, xi, si);
+}
+// the heart rate a set starts from: the set before it, else the last one noted in this workout, else last time's
+function woLastHr(doc, xi, si, prev) {
+  var all = doc.ex[xi].sets.slice(0, si);
+  all.some(function (s) { return s.h != null; }) || (all = doc.ex.reduce(function (a, x) { return a.concat(x.sets); }, []));
+  all.some(function (s) { return s.h != null; }) || (all = prev);
+  return all.reduce(function (a, s) { return s.h != null ? s.h : a; }, null);
 }
 // keeps the list under the card in step with what is typed above it
 function woFocusRow(doc, xi, si) {

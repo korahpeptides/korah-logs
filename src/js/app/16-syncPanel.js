@@ -46,7 +46,7 @@ function syncPanel() {
       try {
         ((syncState = { status: "working", msg: "", at: syncState.at }),
           showSyncStatus(),
-          localStorage.setItem("protocol:pass", s || ""),
+          tryPassphrase(s),
           await syncSignIn(t, n, e),
           await syncNow());
       } catch (e) {
@@ -94,7 +94,7 @@ function syncPanel() {
     a.querySelector("#sy-new").addEventListener("click", () => submitSignIn(!0)),
     a.querySelector("#sy-go").addEventListener("click", () => {
       const e = a.querySelector("#sy-ph").value;
-      (e && localStorage.setItem("protocol:pass", e), syncNow());
+      (e && tryPassphrase(e), syncNow());
     }),
     a.querySelector("#sy-out").addEventListener("click", () => {
       (localStorage.removeItem("protocol:pass"), syncSignOut());
@@ -134,17 +134,19 @@ function syncPanel() {
               )
             )
               try {
-                localStorage.setItem("protocol:pass", e);
+                tryPassphrase(e);
                 const n = await firebaseReady();
                 (stampChanges(), rememberSeen(), await store.set(JSON.stringify(appData)));
                 const a = await packRecord(appData, e);
                 ((a.updatedAt = Date.now()),
                   await n.fs.setDoc(n.fs.doc(n.db, "logs", syncUser().uid), a),
+                  (passBefore = null),
                   (syncState = { status: "ok", msg: "", at: Date.now() }),
                   showSyncStatus(),
                   toast("Cloud copy replaced."));
               } catch (e) {
-                ((syncState = { status: "error", msg: e.message || String(e), at: syncState.at }),
+                (dropPassphrase(),
+                  (syncState = { status: "error", msg: e.message || String(e), at: syncState.at }),
                   showSyncStatus(),
                   toast(e.message || "Could not replace it."));
               }

@@ -178,10 +178,23 @@ function woPrevFor(doc) {
     return cache[name];
   };
 }
+// b113: last time the weight stayed the same and then went up (110, 110, 120): start at the heavier one this time.
+// A weight that climbs from the first set to the second (280, 300, 340) is a plan of its own and stays as it was.
+// at = the set it was reached on; the sets before it are the ones that change. null when it doesn't apply.
+function woJump(name, prev) {
+  var w = prev.filter(function (s) { return !s.t && s.w != null; }).map(function (s) { return s.w; });
+  if (w.length < 3 || w[0] !== w[1] || /assist/i.test(name)) return null;
+  var top = w.reduce(function (a, x) { return Math.max(a, x); }, 0);
+  return top > w[0]
+    ? { w: top, at: prev.findIndex(function (s) { return !s.t && s.w === top; }) }
+    : null;
+}
 // what an empty box stands for: last session's number for that set, else the routine's, else the set above
 function woHint(ex, i, k, prev) {
   var s = ex.sets[i],
-    p = prev[i];
+    p = prev[i],
+    up = k === "w" && !s.t && !(p && p.t) ? woJump(ex.n, prev) : null;
+  if (up && i < up.at) return up.w;
   if (p && p[k] != null) return p[k];
   if (s["h" + k] != null) return s["h" + k];
   return i ? (ex.sets[i - 1][k] != null ? ex.sets[i - 1][k] : woHint(ex, i - 1, k, prev)) : null;
@@ -215,11 +228,14 @@ function woEditor() {
   else doc.ex.forEach(function (ex, xi) {
     var info = woExercise(ex.n),
       f = woFields(info.type),
-      prev = prevOf(ex.n);
+      prev = prevOf(ex.n),
+      // b113: heart rate can be added or corrected on a past workout
+      showH = doc.mode === "edit" && (ex.sets.some(function (s) { return s.h != null; }) || (ui.woHr || []).indexOf(xi) >= 0);
     el.appendChild(
       htmlEl(
         '<div class="panel wo-ex" data-x="' + xi + '"><div class="wo-exh"><button class="wo-exn" data-a="open">' + esc(ex.n) + '</button><button class="btn ghost sm" data-a="menu" aria-label="Options for ' + esc(ex.n) + '">⋯</button></div>' +
-          '<div class="wo-exopts"><button class="btn ghost sm" data-a="rest">Rest ' + (ex.rest ? woClock(ex.rest) : "off") + "</button>" + (!rout && f[0] === "w" && ex.sets.length && woUsesPlates(ex.n) ? '<button class="btn ghost sm" data-a="plates">Plates</button>' : "") + "</div>" +
+          '<div class="wo-exopts"><button class="btn ghost sm" data-a="rest">Rest ' + (ex.rest ? woClock(ex.rest) : "off") + "</button>" + (!rout && f[0] === "w" && ex.sets.length && woUsesPlates(ex.n) ? '<button class="btn ghost sm" data-a="plates">Plates</button>' : "") +
+          (doc.mode === "edit" && !showH ? '<button class="btn ghost sm" data-a="hr">Heart rate</button>' : "") + "</div>" +
           '<input class="wo-note" data-k="note" placeholder="Note" aria-label="Note for ' + esc(ex.n) + '" value="' + esc(ex.note) + '">' +
           '<div class="wo-sets' + (rout ? " wo-rout" : "") + (f.length < 2 ? " wo-one" : f.length > 2 ? " wo-three" : "") + '"><div class="wo-row wo-hrow"><span>Set</span><span>Last time</span>' +
           f.map(function (k) { return "<span>" + (f.length > 2 && k === "d" ? "Dist." : woFieldName(k)) + "</span>"; }).join("") + "<span></span></div>" +
@@ -237,6 +253,7 @@ function woEditor() {
                 (live
                   ? '<button class="wo-tick" data-a="tick" aria-pressed="' + !!s.done + '" aria-label="Set ' + (i + 1) + ' done">✓</button>'
                   : '<button class="wo-del" data-a="delset" aria-label="Remove set ' + (i + 1) + '">×</button>') +
+                (showH ? '<label class="wo-hrline">Heart rate <input data-k="h" inputmode="decimal" autocomplete="off" aria-label="Heart rate, set ' + (i + 1) + '" value="' + esc(woShow("h", s.h)) + '"> bpm</label>' : "") +
                 "</div>"
               );
             })
@@ -277,7 +294,7 @@ function woEditorInput(e) {
         delete doc.clock;
         box.querySelector("[data-a=clock]").textContent = "Start timer";
       }
-      if (v == null) delete s[k];
+      if (v == null || (k === "h" && !v)) delete s[k];
       else s[k] = v;
       if (doc.mode === "live") woFocusRow(doc, +box.dataset.x, +row.dataset.s);
     }
@@ -367,6 +384,10 @@ function woEditorClick(e) {
   if (a === "open") return woExerciseForm(ex.n);
   if (a === "menu") return woExMenu(doc, xi);
   if (a === "rest") return woRestForm(ex);
+  if (a === "hr") {
+    (ui.woHr = ui.woHr || []).push(xi);
+    return redrawPage(2);
+  }
   if (a === "plates") {
     var ph = b.closest("[data-ps-for]");
     return woPlateForm(xi, ph ? +ph.dataset.psFor : doc.mode === "live" ? woFocusNow(doc).si : null);

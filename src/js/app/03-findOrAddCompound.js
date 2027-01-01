@@ -181,8 +181,32 @@ function timeAgo(a) {
         ? Math.round(m / 60) + " h ago"
         : Math.round(m / 1440) + " days ago";
 }
+// b113: pauses. pausedFrom = first day of the pause a protocol is in now; pauses = [{from, to}] that are over.
+// Days in a pause are not due; days before it stay as they were. A protocol paused before b113 has no
+// pausedFrom, so its earlier days are not known (scheduleKnown) until it is resumed.
+const pausedOn = (e, t) => (e.pauses || []).some((x) => t >= x.from && t <= x.to);
+function markPause(e, was) {
+  const T = todayIso();
+  if (was && !e.active) e.pausedFrom = logFor(e.id, T) && !openSlotsToday(e).length ? addDays(T, 1) : T;
+  else if (!was && e.active) {
+    let from = e.pausedFrom;
+    if (!from) {
+      // paused before b113: count the pause from the day after its last logged shot
+      const last = appData.logs.reduce((a, g) => (g.protocolId === e.id && g.date < T && g.date > a ? g.date : a), "");
+      from = last ? addDays(last, 1) : e.startDate || T;
+    }
+    const to = addDays(T, -1);
+    from <= to && (e.pauses = [...(e.pauses || []), { from, to }]);
+    delete e.pausedFrom;
+  }
+}
+// false for days whose schedule was never saved: shots on them are neither on nor off schedule
+function scheduleKnown(e, t) {
+  return !(!e.active && !e.pausedFrom) && !!patternFor(e, t);
+}
 function isDue(e, t) {
-  if (!e.active) return !1;
+  if (!e.active && !(e.pausedFrom && t < e.pausedFrom)) return !1;
+  if (pausedOn(e, t)) return !1;
   if (e.startDate && t < e.startDate) return !1;
   const n = endDate(e);
   if (n && t > n) return !1;
@@ -219,6 +243,8 @@ function patternOf(e) {
     intervalDays: e.intervalDays,
     cycleOn: e.cycleOn,
     cycleOff: e.cycleOff,
+    split: !!e.split,
+    splitFrom: e.splitFrom || "",
     escalate: !!e.escalate,
     phases: (e.phases || []).map((x) => Object.assign({}, x, x.pdays ? { pdays: x.pdays.slice() } : {})),
   };
@@ -248,19 +274,47 @@ function patternFor(e, t) {
 function phaseLayoutSig(e) {
   return JSON.stringify(e.escalate ? (e.phases || []).map((x) => [toNum(x.dur), x.durUnit || ""]) : 0);
 }
+// b113: going from AM + PM to once a day counts as a change too (going the other way has its own date, splitFrom),
+// and a "Pattern in use since" date typed together with any change keeps the old pattern instead of losing it.
 function keepPatternHistory(old, t) {
-  const changed = patternSig(old) !== patternSig(t) && phaseLayoutSig(old) === phaseLayoutSig(t);
+  const of = old.schedFrom || "",
+    moved = patternSig(old) !== patternSig(t),
+    relaid = phaseLayoutSig(old) !== phaseLayoutSig(t),
+    splitOff = !!old.split && !t.split,
+    changed = (moved && !relaid) || splitOff;
   let from = t.schedFrom || "";
-  (changed && from === (old.schedFrom || "") && (from = todayIso()), from && from <= (t.startDate || "") && (from = ""));
+  (changed && from === of && (from = todayIso()), from && from <= (t.startDate || "") && (from = ""));
   let h = [];
   if (from) {
     h = (old.schedHist || [])
       .filter((x) => !x.from || x.from < from)
       .map((x) => Object.assign({}, x, x.to >= from ? { to: addDays(from, -1) } : {}));
-    const of = old.schedFrom || "";
-    changed && (!of || of < from) && h.push({ from: of, to: addDays(from, -1), p: patternOf(old) });
+    splitOff &&
+      (h = h.map((x) => ("split" in x.p ? x : Object.assign({}, x, { p: Object.assign({}, x.p, { split: !0, splitFrom: old.splitFrom || "" }) }))));
+    if ((changed || ((moved || relaid) && from !== of)) && (!of || of < from)) {
+      const p = patternOf(old);
+      // AM + PM switched on now: splitFrom says from when, so the saved pattern must not
+      !old.split && t.split && (delete p.split, delete p.splitFrom);
+      h.push({ from: of, to: addDays(from, -1), p });
+    }
   }
   ((t.schedFrom = from), (t.schedHist = h));
+}
+// b113: last day of the stretch at the start of a protocol that has no saved pattern, or "" when there is none
+function patternGap(e) {
+  if (!e || !e.schedFrom) return "";
+  const first = [e.schedFrom, ...(e.schedHist || []).map((x) => x.from || "")].sort()[0];
+  return first && first > (e.startDate || "") ? addDays(first, -1) : "";
+}
+// fills that stretch with today's days; split = it was AM + PM then, from the first logged PM shot on
+function fillPatternGap(e, split) {
+  const to = patternGap(e);
+  if (!to) return;
+  const pm = appData.logs
+    .filter((g) => g.protocolId === e.id && "pm" === g.slot && g.date <= to)
+    .map((g) => g.date)
+    .sort()[0];
+  e.schedHist = [{ from: "", to, p: Object.assign(patternOf(e), { split: !!split, splitFrom: split ? pm || "" : "" }) }, ...(e.schedHist || [])];
 }
 function endDate(e) {
   return toNum(e.weeks) ? addDays(e.startDate, 7 * toNum(e.weeks) - 1) : null;
@@ -297,10 +351,23 @@ function schedKindText(e) {
       return "—";
   }
 }
+// b113: what a protocol will use from today on, for stock. Past its end date it is counted as if you carried on
+// at the pace it ended with, so a protocol near its end doesn't make the stock look endless. One that has already
+// ended uses nothing. Returns a function: day -> the protocol in force that day, or null when nothing is due.
+function dueAhead(e) {
+  const end = endDate(e);
+  if (end && end < todayIso()) return () => null;
+  const on = end ? Object.assign({}, e, { weeks: "", cycling: !1 }) : null;
+  return (t) => {
+    const q = end && t > end ? on : e;
+    return isDue(q, t) ? q : null;
+  };
+}
 function dueFraction(e) {
   let t = 0;
-  const n = e.startDate && e.startDate > todayIso() ? e.startDate : todayIso();
-  for (let a = 0; a < 28; a++) isDue(e, addDays(n, a)) && t++;
+  const n = e.startDate && e.startDate > todayIso() ? e.startDate : todayIso(),
+    at = dueAhead(e);
+  for (let a = 0; a < 28; a++) at(addDays(n, a)) && t++;
   return t / 28;
 }
 function nextDueDate(e, t) {
@@ -310,11 +377,13 @@ function nextDueDate(e, t) {
   }
   return null;
 }
-function comingUp(e = 14, t = 6) {
-  const n = [];
-  for (let a = 0; a < e && n.length < t; a++) {
+// first = 1 starts at tomorrow (b113: today's shots used to fill the list and push the coming days out)
+function comingUp(e = 14, t = 6, first = 0) {
+  const n = [],
+    list = appData.protocols.slice().sort((a, b) => timeSortKey(a).localeCompare(timeSortKey(b)));
+  for (let a = first; a < e && n.length < t; a++) {
     const e = addDays(todayIso(), a);
-    for (const s of appData.protocols)
+    for (const s of list)
       if (isDue(s, e) && (0 !== a || openSlotsToday(s).length) && (n.push({ date: e, protocol: s }), n.length >= t)) break;
   }
   return n;
@@ -322,7 +391,11 @@ function comingUp(e = 14, t = 6) {
 const logFor = (e, t, s) =>
     appData.logs.find((n) => n.protocolId === e && n.date === t && (!s || (n.slot || "am") === s)),
   // Doses a day on a date: AM + PM from the split start date (splitFrom) on, one dose before it.
-  doseSlots = (e, dt) => (e && e.split && (!e.splitFrom || (dt || todayIso()) >= e.splitFrom) ? ["am", "pm"] : [""]),
+  // b113: an earlier day uses the AM + PM setting saved for it (schedHist).
+  doseSlots = (e, dt) => {
+    const H = (e && dt && patternFor(e, dt)) || e;
+    return H && H.split && (!H.splitFrom || (dt || todayIso()) >= H.splitFrom) ? ["am", "pm"] : [""];
+  },
   slotTime = (e, s) => ("pm" === s ? e.time2 || "" : e.time || ""),
   slotLabel = (s) => ("am" === s ? "AM" : "pm" === s ? "PM" : ""),
   openSlotsToday = (e) => doseSlots(e).filter((s) => !logFor(e.id, todayIso(), s)),
@@ -346,6 +419,7 @@ function adherence(e = 30) {
       for (const x of doseSlots(a, e)) {
         const s = logFor(a.id, e, x);
         if (s && "skipped" === s.status) continue; // b86: a skip on purpose doesn't count against adherence
+        if (!s && e === todayIso()) continue; // b113: still to come today
         t++;
         s && "taken" === s.status && n++;
       }
@@ -438,9 +512,44 @@ function dosesLeft(e) {
     a = toMg(n.dose, n.unit);
   return a > 0 ? Math.floor(stockMg(e) / a) : null;
 }
+// b113: how many days an amount lasts, walking through the schedule day by day: rest weeks, phases and doses
+// already logged today count. Beyond RUN_DAYS the average use so far is carried on. trial = another dose to try.
+const RUN_DAYS = 420;
+function runOutDays(mg, list, trial) {
+  if (!list.length) return null;
+  if (!(mg > 0)) return 0;
+  const T = todayIso(),
+    at = list.map((p) => ({ p, due: dueAhead(p) }));
+  let used = 0;
+  for (let i = 0; i < RUN_DAYS; i++) {
+    const t = addDays(T, i);
+    let day = 0;
+    for (const x of at) {
+      const q = x.due(t);
+      if (!q) continue;
+      const d = doseOn(q, t);
+      day += (trial || toMg(d.dose, d.unit)) * (i ? doseSlots(q, t).length : openSlotsToday(x.p).length);
+    }
+    if (used + day > mg + 1e-9) return i;
+    used += day;
+  }
+  return used > 0 ? Math.floor((RUN_DAYS * mg) / used) : null;
+}
+let leftCache = null; // rebuilt after every save and on a new day
 function daysLeft(e) {
-  const t = dailyUse(e);
-  return t ? Math.floor(stockMg(e) / t) : null;
+  const a = appData,
+    k = [saveCount, todayIso(), a.logs.length, a.protocols.length, a.batches.length].join("|");
+  (leftCache && leftCache.k === k && leftCache.d === a && leftCache.p === a.protocols && leftCache.b === a.batches) ||
+    (leftCache = { k, d: a, p: a.protocols, b: a.batches, m: new Map() });
+  leftCache.m.has(e) ||
+    leftCache.m.set(
+      e,
+      runOutDays(
+        stockMg(e),
+        a.protocols.filter((t) => t.compoundId === e && t.active),
+      ),
+    );
+  return leftCache.m.get(e);
 }
 function stockStatus(e) {
   const t = daysLeft(e),
@@ -454,6 +563,24 @@ function stockStatus(e) {
         : t < n
           ? { text: "Below target", cls: "due" }
           : { text: "Well stocked", cls: "done" };
+}
+// b113: how much of a dose the chosen batch can't cover (fresh = the dose starts a new vial)
+function stockShort(b, mg, fresh) {
+  if (!b) return 0;
+  const sealed = toNum(b.sealed) * toNum(b.vialMg),
+    have = fresh && sealed > 0 ? sealed : toNum(b.openMg) + sealed;
+  return have < mg - 1e-9 ? roundTo(mg - have, 6) : 0;
+}
+// b113: a warning when the open vial holds less than the dose, or ""
+function vialShortNote(b, mg, conc) {
+  const open = b ? toNum(b.openMg) : 0;
+  if (!(open > 0) || open >= mg - 1e-9) return "";
+  const c = compoundById(b.compoundId),
+    amt = fmtAmount(open, c);
+  return (
+    `Only ${amt}${conc > 0 ? ` (${fmt((open / conc) * UNITS_PER_ML, 1)} units)` : ""} is left in the open vial. ` +
+    (toNum(b.sealed) > 0 ? "The rest comes out of a new one." : `This batch has no sealed vials, so log ${amt} from it, then the rest from your next vial.`)
+  );
 }
 function takeFromStock(e, t, n, a) {
   const s = batchById(e);

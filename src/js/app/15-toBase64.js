@@ -104,6 +104,17 @@ function hasPassphrase() {
     return !1;
   }
 }
+// b113: a newly typed passphrase replaces the saved one only once it has opened the cloud copy (syncNow)
+let passBefore = null;
+function tryPassphrase(p) {
+  const had = localStorage.getItem("protocol:pass") || "";
+  had !== p && (null === passBefore && (passBefore = had), localStorage.setItem("protocol:pass", p));
+}
+function dropPassphrase() {
+  if (null === passBefore) return !1;
+  const had = passBefore;
+  return ((passBefore = null), had ? localStorage.setItem("protocol:pass", had) : localStorage.removeItem("protocol:pass"), !!had);
+}
 function syncSettings() {
   return appData.settings.sync || (appData.settings.sync = { enabled: !1, config: "", email: "", auto: !0 });
 }
@@ -229,13 +240,16 @@ async function syncNow(e) {
       ((res = await job(() => a.fs.getDoc(o), (r) => (w = r))), await a.fs.setDoc(o, w));
     }
     // anything saved on this device while the sync was running is merged in, not lost
-    (stampChanges(), (appData = mergeData(appData, res.l)), rememberSeen(), await store.set(JSON.stringify(appData)));
+    const live = appData.settings;
+    (stampChanges(), (appData = mergeData(appData, res.l)), (appData.settings = adoptSettings(live, appData.settings)), rememberSeen(), (passBefore = null));
+    await store.set(JSON.stringify(appData));
     const behind = contentSignature(appData) !== contentSignature(res.l);
     ((syncState = { status: "ok", msg: "", at: Date.now(), kb: Math.round(res.sz / 1024) }),
       e || toast("Synced."),
       contentSignature(appData) !== g ? redrawPage(1) : showSyncStatus(),
       behind && syncSoon());
   } catch (t) {
+    /passphrase does not open/.test(t.message || "") && dropPassphrase() && (t = new Error(t.message + " The one saved on this device was kept."));
     // b87: after an email change Firebase ends the old session; say so plainly.
     /user-token-expired|requires-recent-login|user-disabled|user-not-found/.test(t.message || "") &&
       (t = new Error("Please sign in again. If you just changed your email, use the new one."));

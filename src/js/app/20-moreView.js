@@ -46,7 +46,8 @@ function longestRested(route) {
   let best = "",
     at = "9999";
   for (const s of SITES)
-    if (s[5].includes(route)) {
+    // b113: not the shoulder blades, which need a second person
+    if (s[5].includes(route) && s[6] !== NOTE_SHOULDER_BLADE) {
       const u = siteLastUsed(s[0]) || "";
       u < at && ((at = u), (best = s[0]));
     }
@@ -59,13 +60,14 @@ function doseText(a) {
 function nextShotCard(rows) {
   const x = rows.find((r) => !r.log);
   if (!x) {
-    const up = comingUp(21, 6).find((u) => u.date !== todayIso()),
+    const up = comingUp(21, 1, 1)[0],
       st = up && splitTime(slotTime(up.protocol, up.protocol.split ? "am" : ""));
     return htmlEl(
       `<div class="panel nextcard"><b class="nx-name">${rows.length ? (1 === rows.length ? "Today’s shot is done" : `All ${rows.length} shots done`) : "Nothing scheduled today"}</b><p>${up ? `Next is ${esc(compoundName(up.protocol.compoundId))}, ${esc(relativeDay(up.date).toLowerCase() === "tomorrow" ? "tomorrow" : longDate(up.date))}${st ? ` at ${st.t}${st.ap ? " " + st.ap : ""}` : ""}.` : "Nothing is coming up in the next three weeks."}</p></div>`,
     );
   }
   const a = doseMath(x.p),
+    low = a.units ? vialShortNote(a.batch, a.doseMg, a.conc) : "",
     time = slotTime(x.p, x.sl),
     st = splitTime(time),
     now = localDateTime(new Date()).slice(11, 16),
@@ -77,7 +79,7 @@ function nextShotCard(rows) {
   return htmlEl(
     `<div class="panel nextcard"><div class="spread" style="align-items:flex-start"><div><div class="nx-when">${when}</div><b class="nx-name">${esc(compoundName(x.p.compoundId))}</b></div>${a.units ? `<div class="nx-units"><b>${fmt(a.units, a.units % 1 ? 1 : 0)}</b><span>units</span></div>` : `<div class="nx-units"><b>${esc(doseText(a))}</b></div>`}</div>
     ${a.units ? syringeCard(a.units, barrel) : ""}
-    <p>${a.units ? esc(doseText(a)) : x.p.pen ? "Pre-filled pen, nothing to draw" : "No mixed vial in stock, so the draw can’t be worked out"}${site ? `. Longest rested site: ${esc(siteName(site).toLowerCase())}` : ""}${a.units > barrel ? `<br><span style="color:var(--alert)">More than your ${barrel}-unit syringe holds.</span>` : ""}${pinFinished(x.p) ? `<br><span class="pinwarn" style="color:var(--due)">${esc(PIN_DONE)}</span>` : ""}</p>
+    <p>${a.units ? esc(doseText(a)) : x.p.pen ? "Pre-filled pen, nothing to draw" : "No mixed vial in stock, so the draw can’t be worked out"}${site ? `. Longest rested site: ${esc(siteName(site).toLowerCase())}` : ""}${a.units > barrel ? `<br><span style="color:var(--alert)">More than your ${barrel}-unit syringe holds.</span>` : ""}${low ? `<br><span class="shortwarn" style="color:var(--due)">${esc(low)}</span>` : ""}${pinFinished(x.p) ? `<br><span class="pinwarn" style="color:var(--due)">${esc(PIN_DONE)}</span>` : ""}</p>
     <div class="nx-act"><button class="btn" data-logp="${x.p.id}"${ds}>Log shot</button><button class="btn ghost" data-skipp="${x.p.id}"${ds}>Skip</button></div>
     <button class="linkbtn" data-logfor="${x.p.id}"${ds}>Add a site, time or note first</button></div>`,
   );

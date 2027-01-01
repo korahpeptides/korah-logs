@@ -27,6 +27,7 @@ function labUnit(t) {
 function labNum(v) {
   var s = String(v == null ? "" : v)
     .replace(/−/g, "-")
+    .replace(/(\d),(?=\d{3}(?!\d))/g, "$1") // "1,024" is 1024, not 1 (b113)
     .trim();
   var m = s.match(/^([<>≤≥]?)\s*([-+]?\d*\.?\d+)/);
   if (!m) return null;

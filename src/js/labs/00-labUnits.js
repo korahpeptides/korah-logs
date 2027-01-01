@@ -265,6 +265,26 @@ function labUnitNorm(u) {
     .replace(/mcg/g, "ug")
     .replace(/\s+/g, "");
 }
+/* b113: what a unit measures, so "ug/L" and "ng/mL" (the same number) match while "mmol/L" and "mg/dL" don't.
+   Gives "" for a unit it doesn't know. */
+function labUnitCanon(u) {
+  var s = labUnitNorm(u);
+  var m = s.match(/^([munpf]?)(mol|eq|g|iu|u)\/(l|dl|ml|ul)$/);
+  if (m) {
+    var up = { "": 0, m: -3, u: -6, n: -9, p: -12, f: -15 }[m[1]],
+      down = { l: 0, dl: -1, ml: -3, ul: -6 }[m[3]];
+    return { mol: "mol", eq: "mol", g: "g", iu: "u", u: "u" }[m[2]] + ":" + (up - down);
+  }
+  if (/^x?(10)?[\^*]?e?9\/l$/.test(s) || /^(x?10[\^*]?e?3|k|thou(sand)?)\/(ul|mm3)$/.test(s)) return "count:9";
+  if (/^x?(10)?[\^*]?e?12\/l$/.test(s) || /^(x?10[\^*]?e?6|m|mil(lion)?)\/(ul|mm3)$/.test(s)) return "count:12";
+  if (s === "%" || s === "l/l" || s === "mmol/mol") return s;
+  return "";
+}
+function labUnitsDiffer(a, b) {
+  var x = labUnitCanon(a),
+    y = labUnitCanon(b);
+  return !!(x && y && x !== y);
+}
 function labConvEntry(t) {
   if (!t) return null;
   var k = String(t.key || "").trim();

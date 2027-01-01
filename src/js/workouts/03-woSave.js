@@ -84,6 +84,7 @@ function woFinishForm() {
 function woEditWorkout(w) {
   ui.woEdit = { mode: "edit", id: w.id, title: w.title, start: w.start, min: woMins(w), ex: woCopyEx(w.ex) };
   ui.woEdit.was = JSON.stringify(ui.woEdit.ex) + ui.woEdit.title;
+  ui.woHr = [];
   redrawPage();
 }
 function woSaveEdit() {

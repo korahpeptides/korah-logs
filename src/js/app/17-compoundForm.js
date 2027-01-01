@@ -44,7 +44,8 @@ function compoundForm(e) {
   "visible" === document.visibilityState && (syncUser() ? syncNow(!0) : ((reconnectTries = 0), syncReconnect()));
 }),
   window.addEventListener("online", () => {
-    syncUser() || ((reconnectTries = 0), syncReconnect());
+    // b113: signed in already: send what was logged while offline
+    syncUser() ? syncNow(!0) : ((reconnectTries = 0), syncReconnect());
   }));
 const METRICS = [
   ["weight", "Weight", "lb"],
