@@ -18,6 +18,7 @@ function settingsView() {
   (a.querySelector("#s-wt").addEventListener("change", (e) => {
     ((n.trackWeight = e.target.checked), saveData(), redrawPage());
   }),
+    COMMUNITY || e.appendChild(shotPanel()),
     e.appendChild(a));
   const r = htmlEl('<div class="grid2"></div>'),
     c = htmlEl(
@@ -54,11 +55,14 @@ function settingsView() {
       ((n.name = e.target.value), saveData());
     }));
   const u = htmlEl(
-    `<div class="panel"><h2>Supply you keep on hand</h2><div class="pbody">\n    <p class="tiny muted" style="margin:0 0 10px">The stock bar is full at this level and starts falling below it. Set it to what you actually like to have in the cupboard.</p>\n    <div class="field"><label for="s-td">Days</label><input id="s-td" type="number" min="7" max="730" step="1" value="${esc(n.targetDays)}">\n      <span class="hint">${fmt(toNum(n.targetDays) / 30.44, 1)} months. Between 7 and 730 days.</span></div></div></div>`,
+    `<div class="panel"><h2>Supply you keep on hand</h2><div class="pbody">\n    <p class="tiny muted" style="margin:0 0 10px">The stock bar is full at this level and starts falling below it. Set it to what you actually like to have in the cupboard.</p>\n    <div class="field"><label for="s-td">Days</label><input id="s-td" type="number" min="7" max="730" step="1" value="${esc(n.targetDays)}">\n      <span class="hint">${fmt(toNum(n.targetDays) / 30.44, 1)} months. Between 7 and 730 days.</span></div>\n    <div class="field"><label for="s-md">Days a mixed vial is good for</label><input id="s-md" type="number" min="0" max="365" step="1" value="${esc(toNum(n.mixedDays))}">\n      <span class="hint">Counted from the day you mixed it. Today and Stock warn you ${LIFE_WARN.open} days before. 0 turns it off. A compound can have its own number: Library, then Edit.</span></div></div></div>`,
   );
   (u.querySelector("#s-td").addEventListener("change", (e) => {
     ((n.targetDays = Math.max(7, Math.min(730, toNum(e.target.value) || 90))), saveData(), redrawPage(), toast("Target saved."));
   }),
+    u.querySelector("#s-md").addEventListener("change", (e) => {
+      ((n.mixedDays = Math.max(0, Math.min(365, Math.round(toNum(e.target.value))))), saveData(), redrawPage(2), toast("Saved."));
+    }),
     r.appendChild(c),
     r.appendChild(u),
     e.appendChild(r));
@@ -142,6 +146,12 @@ function instructionsView() {
         '<div class="panel howto"><h2>Log your shots</h2><div class="pbody">\n    <p>Once both steps are done, <b>Today</b> shows your next shot on top and the rest of the day underneath.</p>\n    <ul>\n      <li><b>Took it:</b> tap <b>Log shot</b>, or the circle beside any shot in the schedule. The dose comes off your open vial.</li>\n      <li><b>Want to record the site, time or a note?</b> Tap <b>Add a site, time or note first</b>.</li>\n      <li><b>Not taking it on purpose:</b> tap <b>Skip</b>. It is not counted as missed and nothing comes off your stock.</li>\n      <li><b>Tapped by mistake:</b> tap the green tick, or <b>Skipped</b>, to undo it.</li>\n    </ul>\n  </div></div>',
       ),
     ),
+    COMMUNITY || e.appendChild(shotHowTo()),
+    e.appendChild(
+      htmlEl(
+        '<div class="panel howto"><h2>See what is working</h2><div class="pbody">\n    <ul>\n      <li><b>What is in your system:</b> each compound on Today has a curve. Solid is what you have taken, dashed is what is coming if you follow your protocol. Tap one to see its high and low points and when it levels off.</li>\n      <li><b>How you feel:</b> tap a number from 1 to 5 for each question in <b>Check-in</b> on Today. Tap it again to clear it. <b>Charts</b> opens the whole history, where you can fill in a past day, add a note or change the questions.</li>\n      <li><b>What changed when:</b> charts for weight, blood pressure, pulse, glucose, labs and check-in carry a numbered mark for each time you started, stopped or changed a dose. Pick one compound above the chart to see only its marks.</li>\n      <li><b>Mixed vials:</b> Today and Stock warn you when an open vial is near or past its use-by date. The usual number of days is in <b>Settings</b>, under <b>Supply you keep on hand</b>. A compound can have its own number in <b>Library</b>.</li>\n    </ul>\n  </div></div>',
+      ),
+    ),
     COMMUNITY || e.appendChild(woHowTo()),
     e.appendChild(
       htmlEl(
@@ -150,7 +160,7 @@ function instructionsView() {
     ),
     e.appendChild(
       htmlEl(
-        `<div class="panel howto"><h2><span class="hdrwrap">Back up your data</span>\n      <button class="btn sm" data-go="settings">Go to Settings</button></h2><div class="pbody">\n    <p class="muted">Your data is saved on this device${SYNC_HERE ? ", and copied to your sync account if you turn sync on" : " only"}. A backup is one file you can keep elsewhere and load back in.</p>\n    <ol>\n      <li>Tap <b>Settings</b> (on a phone, tap <b>More</b> first) and scroll down to the <b>Backup</b> panel.</li>\n      <li>Tap <b>Export a backup</b>. Your browser downloads one file named <span class="mono">protocol-backup-</span> followed by today&rsquo;s date, ending in <span class="mono">.json</span>. It holds every compound, protocol, batch, shot, reading and lab result${COMMUNITY ? "" : ", your workouts and routines"}, plus your settings.</li>\n      <li>Find the file where your browser saves downloads (usually the Downloads folder) and copy it somewhere that is not this device, such as a cloud drive, or email it to yourself.</li>\n    </ol>\n    <p><b>Do this before</b> you switch device, clear your browser data, or tap Erase everything.</p>\n    <p><b>To restore:</b> open <b>Settings</b> the same way, tap <b>Import a backup</b> and pick the <span class="mono">.json</span> file. It replaces everything currently in the app, so only do it when you want what is in the file to win.</p>\n    <p class="tiny muted"><b>Export shots as CSV</b>, in the same panel, makes a shot list for a spreadsheet. It is not a backup and cannot be imported back.</p>\n  </div></div>`,
+        `<div class="panel howto"><h2><span class="hdrwrap">Back up your data</span>\n      <button class="btn sm" data-go="settings">Go to Settings</button></h2><div class="pbody">\n    <p class="muted">Your data is saved on this device${SYNC_HERE ? ", and copied to your sync account if you turn sync on" : " only"}. A backup is one file you can keep elsewhere and load back in.</p>\n    <ol>\n      <li>Tap <b>Settings</b> (on a phone, tap <b>More</b> first) and scroll down to the <b>Backup</b> panel.</li>\n      <li>Tap <b>Export a backup</b>. Your browser downloads one file named <span class="mono">protocol-backup-</span> followed by today&rsquo;s date, ending in <span class="mono">.json</span>. It holds every compound, protocol, batch, shot, reading, check-in and lab result${COMMUNITY ? "" : ", your workouts and routines"}, plus your settings.</li>\n      <li>Find the file where your browser saves downloads (usually the Downloads folder) and copy it somewhere that is not this device, such as a cloud drive, or email it to yourself.</li>\n    </ol>\n    <p><b>Do this before</b> you switch device, clear your browser data, or tap Erase everything.</p>\n    <p><b>To restore:</b> open <b>Settings</b> the same way, tap <b>Import a backup</b> and pick the <span class="mono">.json</span> file. It replaces everything currently in the app, so only do it when you want what is in the file to win.</p>\n    <p class="tiny muted"><b>Export shots as CSV</b>, in the same panel, makes a shot list for a spreadsheet. It is not a backup and cannot be imported back.</p>\n  </div></div>`,
       ),
     ),
     e

@@ -224,7 +224,11 @@ function labDetail(id) {
     return x.id === id;
   });
   var s = labSeries(id),
-    ev = labEvents();
+    all = doseEvents(),
+    pick = markPicker(all, function () {
+      redrawPage(2);
+    }),
+    ev = pickedEvents(all);
   var el = htmlEl('<div class="stack lab-root"></div>');
   el.appendChild(
     htmlEl(
@@ -273,11 +277,12 @@ function labDetail(id) {
     htmlEl(
       '<div class="panel"><h2>Over time<span class="tiny lab-legend"><span class="lab-band">▮ lab range</span>' +
         (tgt ? '<span class="lab-tgt">- - your target</span>' : "") +
-        '<span style="color:var(--signal)">┆ start/stop</span></span></h2><div class="pbody">' +
+        '<span style="color:var(--signal)">┆ start, stop or dose change</span></span></h2><div class="pbody">' +
         labChart(t, s, ev) +
         "</div></div>",
     ),
   );
+  if (all.length) el.lastElementChild.querySelector(".pbody").prepend(pick);
   // results table with what changed between draws
   var rows = "";
   for (var i = s.length - 1; i >= 0; i--) {
@@ -285,13 +290,13 @@ function labDetail(id) {
       st = labStatus(t, x.raw),
       from = i > 0 ? s[i - 1].draw.date : null;
     var ch = from
-      ? ev.filter(function (e) {
+      ? all.filter(function (e) {
           return e.date > from && e.date <= x.draw.date;
         })
       : [];
     var chs = ch
       .map(function (e) {
-        return (e.kind === "start" ? "Started " : "Stopped ") + esc(e.name);
+        return eventHtml(e);
       })
       .join("<br>");
     rows +=

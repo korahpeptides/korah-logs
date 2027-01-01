@@ -37,6 +37,7 @@ async function woPushOn() {
 function woPushOff() {
   woAlertCancel();
   localStorage.removeItem(WO_PUSH_KEY);
+  if (shotSub()) return; // b114: shot reminders use the same subscription
   navigator.serviceWorker.ready
     .then(function (r) { return r.pushManager.getSubscription(); })
     .then(function (s) { return s && s.unsubscribe(); })

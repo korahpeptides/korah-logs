@@ -96,35 +96,15 @@ function labCond(dr) {
   return a.join(" · ");
 }
 
-/* Start / stop dates from the shot log: a gap of more than 21 days counts as a stop. */
+/* Start / stop dates from the shot log, as sent to Insights. The charts also mark dose changes: doseEvents(), b114. */
 function labEvents() {
-  var by = {};
-  (appData.logs || []).forEach(function (l) {
-    if (!l || l.status !== "taken" || !l.compoundId) return;
-    var dt = l.date || String(l.at || "").slice(0, 10);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(dt)) return;
-    (by[l.compoundId] = by[l.compoundId] || []).push(dt);
-  });
-  var ev = [],
-    today = todayIso();
-  Object.keys(by).forEach(function (cid) {
-    var name = compoundName(cid) || "Compound";
-    var ds = Array.from(new Set(by[cid])).sort();
-    var start = ds[0],
-      prev = ds[0];
-    for (var i = 1; i <= ds.length; i++) {
-      var cur = ds[i];
-      if (cur === undefined || daysBetween(prev, cur) > 21) {
-        ev.push({ date: start, kind: "start", name: name });
-        if (cur !== undefined || daysBetween(prev, today) > 21) ev.push({ date: prev, kind: "stop", name: name });
-        start = cur;
-      }
-      prev = cur;
-    }
-  });
-  return ev.sort(function (a, b) {
-    return a.date < b.date ? -1 : 1;
-  });
+  return doseEvents()
+    .filter(function (e) {
+      return e.kind !== "change";
+    })
+    .map(function (e) {
+      return { date: e.date, kind: e.kind, name: e.name };
+    });
 }
 
 /* ---------- charts ---------- */
@@ -336,33 +316,18 @@ function labChart(t, ser, events) {
     '" y2="' +
     (H - B) +
     '" stroke="var(--rule)"/>';
-  // dose markers
-  var shown = (events || []).filter(function (e) {
-    var ms = parseDate(e.date).getTime();
-    return ms >= t0 && ms <= t1;
-  });
-  shown.forEach(function (e, i) {
-    var xx = X(parseDate(e.date).getTime()).toFixed(1),
-      yTop = 6 + (i % 2) * 11;
-    g +=
-      '<line x1="' +
-      xx +
-      '" x2="' +
-      xx +
-      '" y1="' +
-      (yTop + 6) +
-      '" y2="' +
-      (H - B) +
-      '" stroke="var(--signal)" stroke-width="1" stroke-dasharray="2 3" opacity=".7"/>';
-    g +=
-      '<text x="' +
-      xx +
-      '" y="' +
-      (yTop + 4) +
-      '" text-anchor="middle" font-size="9.5" font-weight="600" style="font-family:var(--mono)" fill="var(--signal)">' +
-      (i + 1) +
-      "</text>";
-  });
+  // starts, stops and dose changes (b114: changes too, and marks close together share a number)
+  var groups = groupMarks(
+    (events || []).filter(function (e) {
+      var ms = parseDate(e.date).getTime();
+      return ms >= t0 && ms <= t1;
+    }),
+    function (d) {
+      return X(parseDate(d).getTime());
+    },
+    12,
+  );
+  g += marksSvg(groups, H - B);
   // line + points
   g +=
     '<path d="' +
@@ -392,23 +357,6 @@ function labChart(t, ser, events) {
       ) +
       "</title></circle>";
   });
-  var leg = shown.length
-    ? '<ol class="lab-evlist">' +
-      shown
-        .map(function (e) {
-          return (
-            "<li><b>" +
-            (e.kind === "start" ? "Started" : "Stopped") +
-            "</b> " +
-            esc(e.name) +
-            ' <span class="muted">' +
-            esc(labFmtDate(e.date)) +
-            "</span></li>"
-          );
-        })
-        .join("") +
-      "</ol>"
-    : "";
   return (
     '<svg viewBox="0 0 ' +
     W +
@@ -419,7 +367,7 @@ function labChart(t, ser, events) {
     ' over time">' +
     g +
     "</svg>" +
-    leg
+    marksList(groups)
   );
 }
 

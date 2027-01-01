@@ -168,6 +168,8 @@ const SYNC_LISTS = [
     "workouts",
     "woRoutines",
     "woExercises",
+    "checkins",
+    "alerts",
   ],
   OWN_SYNC_SITE =
     /^my\.korahpeptides\.com$/i.test(location.hostname) || /^rickspeptidetracker\./i.test(location.hostname),

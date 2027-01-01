@@ -119,6 +119,7 @@ const PAGES = {
   tools: toolsView,
   library: libraryView,
   weight: weightView,
+  checkin: checkinView,
   labs: labView,
   // b80: Insights code is left out of the community file entirely (page.html), so no reference to it there.
   ...(COMMUNITY ? {} : { insights: insView, workouts: woView }),
@@ -141,6 +142,7 @@ function redrawPage(k) {
     keep = k ? findUnsaved(e) : [];
   ((e.innerHTML = ""), e.appendChild((PAGES[ui.tab] || todayView)()), keep.length && ui.tab === tab0 && restoreUnsaved(e, keep));
   window.scrollTo({ top: k ? y0 : 0 });
+  COMMUNITY || shotSoon();
 }
 // b113: left open past midnight (or brought back the next morning), the page used to go on showing yesterday.
 function newDay() {
@@ -211,7 +213,7 @@ function restoreUnsaved(root, keep) {
   const e = migrateSites();
   (rememberSeen(),
     applyTheme(),
-    COMMUNITY || woLockStart(),
+    COMMUNITY || (woLockStart(), shotStart()),
     redrawPage(),
     e && saveData(),
     syncReconnect(),

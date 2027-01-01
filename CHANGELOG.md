@@ -1,5 +1,20 @@
 # Changelog
 
+## b114 — 2027-01-01
+Five additions. No saved data is changed or removed.
+
+**Shot reminders (personal tracker only).** Settings → Shot reminders sends a notification when a shot is due, even with the phone locked. Shots due at the same time come as one. Anything logged or skipped is left out, and with sync on a shot logged on the computer takes the reminder off the phone. Optional: a second reminder after 30, 60 or 120 minutes, and keeping the compound and dose off the lock screen. The reminder service is given times and shot ids only; names and doses never leave the device. Reminders are set two weeks ahead each time the app opens.
+
+**Mixed vials.** Stock shows how long ago each open vial was mixed and its use-by date. Today and Stock warn from five days before, and the next-shot card and log screen say when a vial is past its date. The usual number of days is in Settings (28 to start with); a compound can have its own in Library, and 0 means no limit. A use-by date typed on the batch counts too, whichever is earlier. **Keep using it** hides the warning on Today until the next vial.
+
+**Marks on charts.** The weight, blood pressure, pulse, glucose, body fat and waist charts show a numbered mark for each time a compound was started, stopped or changed in dose, with a list underneath. Lab charts now mark dose changes as well. Pick one compound to see only its marks and how the readings moved since it was started. The small charts on the Weight page now fill their height instead of starting at zero.
+
+**Level curves.** Each compound on Today has a curve in place of the bar: the last two weeks, and the next two if the protocol is followed (three days each way for anything that clears within a day). Tap one for its next low and high points, when it levels off, and up to 12 weeks each way.
+
+**Check-in.** Five questions on Today, scored 1 to 5 with a tap: energy, sleep, appetite, nausea and joint pain. The Check-in page under More has a chart for each, past days, notes, and a form to change the questions. Insights gets the averages, including two weeks before and after each dose change.
+
+Also: an open stock entry no longer makes the page scroll sideways on a phone.
+
 ## b113 — 2026-12-31
 A round of fixes after a line-by-line check. No saved data is changed or removed.
 

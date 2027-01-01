@@ -53,6 +53,7 @@ function navTabs() {
     ...(COMMUNITY ? [] : [["protocols", "Protocols", ICONS.proto]]),
     ["labs", "Labs", LAB_ICON],
     ...(COMMUNITY ? [] : [["insights", "Insights", INS_ICON]]),
+    ["checkin", "Check-in", CK_ICON],
     ["labels", "Labels", ICONS.label],
     ["tools", "Tools", ICONS.tools],
     ["library", "Library", ICONS.lib],
@@ -149,6 +150,8 @@ function todayView() {
     );
   }
   l.length && i.appendChild(r);
+  // b114: vials to replace, and how today feels
+  for (const x of [lifePanel(), ckPanel()]) x && i.appendChild(x);
   const u = comingUp(21, 5, 1);
   if (u.length) {
     const e = htmlEl('<div class="panel"><h2>Coming up</h2><div id="nu"></div></div>'),
@@ -167,30 +170,7 @@ function todayView() {
   o.appendChild(i);
   const p = htmlEl('<div class="stack"></div>'),
     h = sortCompoundIds([...new Set(appData.protocols.map((e) => e.compoundId))]).filter((e) => halfLifeOf(compoundById(e)));
-  if (h.length) {
-    const e = htmlEl(
-        '<div class="panel"><h2>Estimated in your system</h2><div class="pbody" id="lv"></div></div>',
-      ),
-      t = e.querySelector("#lv");
-    for (const e of h) {
-      const n = compoundById(e),
-        a = levelAt(e, Date.now()),
-        s = Math.max(recentPeak(e), halfLifeOf(n) ? 1e-9 : 0),
-        o = lastShot(e),
-        i = o ? daysBetween(o.date, todayIso()) : null;
-      t.appendChild(
-        htmlEl(
-          `<div style="margin-bottom:14px">\n        <div class="spread"><b>${esc(n.name)}</b><b class="mono">${esc(fmtAmount(a, n))}</b></div>\n        <div class="tiny muted" style="margin:1px 0 6px">${o ? `Last shot ${0 === i ? "today" : 1 === i ? "yesterday" : i + " days ago"} · ${esc(fmtAmount(toNum(o.doseMg), n))}` : "Nothing logged yet"}</div>\n        <div class="bar"><i style="width:${s > 0 ? Math.min(100, (a / s) * 100) : 0}%;background:${n.color}"></i></div>\n      </div>`,
-        ),
-      );
-    }
-    (t.appendChild(
-      htmlEl(
-        '<p class="tiny muted" style="margin:0">Worked out from your logged shots: each is absorbed over its time to peak, then cleared by its half-life. The bar is against each compound\'s highest level in the last 30 days. An estimate, not a clinical figure.</p>',
-      ),
-    ),
-      p.appendChild(e));
-  }
+  h.length && p.appendChild(levelPanel(h));
   const m = htmlEl(
       '<div class="panel"><h2>All stock<a href="#" data-go="stock">View all</a></h2><div id="st"></div></div>',
     ),

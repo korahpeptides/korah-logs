@@ -11,16 +11,17 @@ function moreView() {
       protocols: "Doses and schedules",
       labs: "Bloodwork and targets",
       insights: "Questions about your data",
+      checkin: "How you feel, day by day",
       weight: "Weight, blood pressure and glucose",
       library: "Compound reference",
       tools: "Calculators",
       labels: "Print vial labels",
       instructions: "How the tracker works",
-      settings: "Sync, theme and backup",
+      settings: COMMUNITY ? "Sync, theme and backup" : "Reminders, sync, theme and backup",
     },
     tabs = navTabs().filter((x) => !mainTabs().includes(x[0])),
     e = htmlEl('<div class="stack"><div class="head"><div><h1>More</h1></div></div></div>');
-  for (const g of [["protocols", "labs", "insights", "weight"], ["library", "tools", "labels"], ["instructions", "settings"]]) {
+  for (const g of [["protocols", "labs", "insights", "checkin", "weight"], ["library", "tools", "labels"], ["instructions", "settings"]]) {
     const rows = g.map((id) => tabs.find((x) => x[0] === id)).filter(Boolean);
     rows.length &&
       e.appendChild(
@@ -68,6 +69,7 @@ function nextShotCard(rows) {
   }
   const a = doseMath(x.p),
     low = a.units ? vialShortNote(a.batch, a.doseMg, a.conc) : "",
+    late = a.units ? vialLateNote(a.batch) : "", // b114
     time = slotTime(x.p, x.sl),
     st = splitTime(time),
     now = localDateTime(new Date()).slice(11, 16),
@@ -79,7 +81,7 @@ function nextShotCard(rows) {
   return htmlEl(
     `<div class="panel nextcard"><div class="spread" style="align-items:flex-start"><div><div class="nx-when">${when}</div><b class="nx-name">${esc(compoundName(x.p.compoundId))}</b></div>${a.units ? `<div class="nx-units"><b>${fmt(a.units, a.units % 1 ? 1 : 0)}</b><span>units</span></div>` : `<div class="nx-units"><b>${esc(doseText(a))}</b></div>`}</div>
     ${a.units ? syringeCard(a.units, barrel) : ""}
-    <p>${a.units ? esc(doseText(a)) : x.p.pen ? "Pre-filled pen, nothing to draw" : "No mixed vial in stock, so the draw can’t be worked out"}${site ? `. Longest rested site: ${esc(siteName(site).toLowerCase())}` : ""}${a.units > barrel ? `<br><span style="color:var(--alert)">More than your ${barrel}-unit syringe holds.</span>` : ""}${low ? `<br><span class="shortwarn" style="color:var(--due)">${esc(low)}</span>` : ""}${pinFinished(x.p) ? `<br><span class="pinwarn" style="color:var(--due)">${esc(PIN_DONE)}</span>` : ""}</p>
+    <p>${a.units ? esc(doseText(a)) : x.p.pen ? "Pre-filled pen, nothing to draw" : "No mixed vial in stock, so the draw can’t be worked out"}${site ? `. Longest rested site: ${esc(siteName(site).toLowerCase())}` : ""}${a.units > barrel ? `<br><span style="color:var(--alert)">More than your ${barrel}-unit syringe holds.</span>` : ""}${low ? `<br><span class="shortwarn" style="color:var(--due)">${esc(low)}</span>` : ""}${late ? `<br><span class="latewarn" style="color:var(--alert)">${esc(late)}</span>` : ""}${pinFinished(x.p) ? `<br><span class="pinwarn" style="color:var(--due)">${esc(PIN_DONE)}</span>` : ""}</p>
     <div class="nx-act"><button class="btn" data-logp="${x.p.id}"${ds}>Log shot</button><button class="btn ghost" data-skipp="${x.p.id}"${ds}>Skip</button></div>
     <button class="linkbtn" data-logfor="${x.p.id}"${ds}>Add a site, time or note first</button></div>`,
   );
