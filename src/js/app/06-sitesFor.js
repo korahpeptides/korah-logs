@@ -93,7 +93,7 @@ function drawRail() {
       `<button class="navbtn" data-nav="${"more" === n ? "more" : main.includes(n) ? "main" : "rest"}" aria-current="${"more" === n ? under : ui.tab === n}">${s}<span>${a}</span>${"today" === n && e ? `<span class="dotcount">${e}</span>` : ""}</button>`,
     );
     (o.addEventListener("click", () => {
-      ((ui.tab = n), (ui.sel = null), (ui.labTest = null), (ui.labHelp = !1), (ui.insOpen = null), "live" !== ui.woOpen && (ui.woOpen = null), redrawPage());
+      ((ui.tab = n), (ui.sel = null), (ui.labTest = null), (ui.labHelp = !1), (ui.insOpen = null), (ui.histN = 0), "live" !== ui.woOpen && (ui.woOpen = null), redrawPage());
     }),
       t.appendChild(o));
   }
@@ -144,12 +144,12 @@ function todayView() {
       ds = sl ? ` data-slot="${sl}"` : "";
     c.appendChild(
       htmlEl(
-        `<div class="schedrow" data-s="${o}"${nx && nx.p === e && nx.sl === sl ? ' data-next="1"' : ""}>\n      <button class="schedinner" data-logfor="${e.id}"${ds}>\n        <span class="schedtime">${s ? `${s.t}${s.ap ? " " + s.ap : ""}` : sl ? slotLabel(sl) : "Any time"}</span>\n        <span class="schedmain"><b>${esc(n.name)}</b>\n          <span>${sl ? slotLabel(sl) + " dose · " : ""}${esc(doseText(a))}${a.units ? `, ${fmt(a.units, a.units % 1 ? 1 : 0)} units` : ""}${a.phase && a.phase.of ? ` · phase ${a.phase.phase}/${a.phase.of}` : ""}${pinFinished(e) ? `<span class="pinwarn" style="display:block;color:var(--due)">${esc(PIN_DONE)}</span>` : ""}</span></span>\n      </button>\n      <span class="schedact">${"taken" === o ? `<button class="donebtn" data-undop="${e.id}"${ds} title="Logged — tap to undo">✓</button>` : "missed" === o ? `<button class="skipbtn" data-undop="${e.id}"${ds} title="Missed — tap to clear">✕</button>` : "skipped" === o ? `<button class="skippedbtn" data-undop="${e.id}"${ds} title="Skipped — tap to undo">Skipped</button>` : `<button class="skipdose" data-skipp="${e.id}"${ds} title="Skip this dose on purpose">Skip</button><button class="logbtn" data-logp="${e.id}"${ds} aria-label="Log ${esc(n.name)}" title="Log"></button>`}</span>\n    </div>`,
+        `<div class="schedrow" data-s="${o}"${nx && nx.p === e && nx.sl === sl ? ' data-next="1"' : ""}>\n      <button class="schedinner" data-logfor="${e.id}"${ds}>\n        <span class="schedtime">${s ? `${s.t}${s.ap ? " " + s.ap : ""}` : sl ? slotLabel(sl) : "Any time"}</span>\n        <span class="schedmain"><b>${esc(n.name)}</b>\n          <span>${sl ? slotLabel(sl) + " dose · " : ""}${esc(doseText(a))}${a.units ? `, ${fmt(a.units, a.units % 1 ? 1 : 0)} units` : ""}${a.phase && a.phase.of ? ` · phase ${a.phase.phase}/${a.phase.of}` : ""}${pinFinished(e) ? `<span class="pinwarn" style="display:block;color:var(--due)">${esc(PIN_DONE)}</span>` : ""}${!t && a.units && vialShortNote(a.batch, a.doseMg, a.conc) ? `<span class="shortwarn" style="display:block;color:var(--due)">${esc(vialShortNote(a.batch, a.doseMg, a.conc))}</span>` : ""}</span></span>\n      </button>\n      <span class="schedact">${"taken" === o ? `<button class="donebtn" data-undop="${e.id}"${ds} title="Logged — tap to undo">✓</button>` : "missed" === o ? `<button class="skipbtn" data-undop="${e.id}"${ds} title="Missed — tap to clear">✕</button>` : "skipped" === o ? `<button class="skippedbtn" data-undop="${e.id}"${ds} title="Skipped — tap to undo">Skipped</button>` : `<button class="skipdose" data-skipp="${e.id}"${ds} title="Skip this dose on purpose">Skip</button><button class="logbtn" data-logp="${e.id}"${ds} aria-label="Log ${esc(n.name)}" title="Log"></button>`}</span>\n    </div>`,
       ),
     );
   }
   l.length && i.appendChild(r);
-  const u = comingUp(21, 5).filter((t) => t.date !== e);
+  const u = comingUp(21, 5, 1);
   if (u.length) {
     const e = htmlEl('<div class="panel"><h2>Coming up</h2><div id="nu"></div></div>'),
       t = e.querySelector("#nu");
@@ -200,12 +200,11 @@ function todayView() {
   for (const e of v) {
     const t = compoundById(e),
       n = daysLeft(e);
-    (stockStatus(e),
-      g.appendChild(
-        htmlEl(
-          `<div class="listrow"><span class="cbar" style="background:${t.color}"></span>\n      <span><span class="lname">${esc(t.name)}</span><span class="lmeta">${esc(fmtAmount(stockMg(e), t))} on hand</span></span>\n      <span class="lright"><span class="mono tiny">${null === n ? "—" : esc(fmtDuration(n)) + " left"}</span></span></div>`,
-        ),
-      ));
+    g.appendChild(
+      htmlEl(
+        `<div class="listrow"><span class="cbar" style="background:${t.color}"></span>\n      <span><span class="lname">${esc(t.name)}</span><span class="lmeta">${esc(fmtAmount(stockMg(e), t))} on hand</span></span>\n      <span class="lright"><span class="mono tiny">${null === n ? "—" : esc(fmtDuration(n)) + " left"}</span></span></div>`,
+      ),
+    );
   }
   p.appendChild(m);
   const b = adherence(30);
@@ -223,8 +222,15 @@ function todayView() {
 function routeOf(e, t) {
   return (e && e.route) || (compoundById(t) || {}).route || "SubQ";
 }
+// with no protocol named: the first shot still to take today, else the next one coming up (b113)
 function newLogDraft(e, sl) {
-  const t = e ? protocolById(e) : appData.protocols.find((e) => e.active && isDue(e, todayIso())) || appData.protocols[0],
+  const t = e
+      ? protocolById(e)
+      : dueOn(todayIso())
+          .filter((p) => p.active && openSlotsToday(p).length)
+          .sort((a, b) => timeSortKey(a).localeCompare(timeSortKey(b)))[0] ||
+        (comingUp(21, 1, 1)[0] || {}).protocol ||
+        appData.protocols[0],
     n = new Date();
   if (!t) {
     const e = (appData.compounds[0] || {}).id || "";

@@ -75,7 +75,8 @@ function logView() {
       (e._conc = m),
       (e._drawMl = p));
     const y = m ? (toNum(e.purge) / UNITS_PER_ML) * m : 0,
-      f = !!(t && s > 0 && !u && i < g + y - 1e-9);
+      f = !!(t && s > 0 && !u && i < g + y - 1e-9),
+      lo = !!(t && s <= 0 && i > 0 && i < g + y - 1e-9);
     ((e._opens = u || f),
       (function (t, n, a) {
         const s = [t ? t.id : "", n, a, !!e.newVial].join("|");
@@ -94,7 +95,10 @@ function logView() {
             (h += `<p class="tiny muted" style="margin:0 0 12px">The tracker shows this vial empty, so saving opens one of your ${esc(r)} sealed vials (mixed today) and this dose comes out of it.</p>`),
           "spill" === n &&
             (h += `<p class="tiny muted" style="margin:0 0 12px">Only ${esc(fmtAmount(u, d))} is left in the open vial, so the rest of this dose comes out of a new one: one of your ${esc(r)} sealed vials, mixed today.</p>`),
+          "short" === n &&
+            (h += `<p class="tiny" style="margin:0 0 12px;color:var(--due)">Only ${esc(fmtAmount(u, d))} is left in this vial and the batch has no sealed ones, so only that much comes off stock. Log ${esc(fmtAmount(u, d))} from it, then the rest from your next vial.</p>`),
           n &&
+            "short" !== n &&
             !e.pen &&
             (h += `<div class="field"><label for="lg-nvbac">Water in the new vial (mL)</label>\n      <input id="lg-nvbac" type="number" step="any" min="0" value="${esc(e.newBac)}">\n      <span class="hint">${p ? `Filled in from the last vial (${esc(fmt(p, 2))} mL). Change it if you mixed this one differently.` : "Enter the water you mixed it with."} It is saved to this stock entry.</span></div>`),
           (i.innerHTML = h));
@@ -108,7 +112,7 @@ function logView() {
           g.addEventListener("input", (t) => {
             ((e.newBac = t.target.value), c());
           });
-      })(t, u ? (e.newVial ? "tick" : "empty") : f ? "spill" : "", r),
+      })(t, u ? (e.newVial ? "tick" : "empty") : f ? "spill" : lo ? "short" : "", r),
       (o.querySelector("#lg-draw").innerHTML =
         m > 0
           ? `<div style="background:var(--surface-2);border:1px solid var(--rule-soft);border-radius:7px;padding:10px 12px;margin:-4px 0 12px">\n      <div class="tiny mono" style="color:var(--signal);margin-bottom:2px">${fmt(b, 3)} mL · ${fmt(v, 1)} units${"volume" === e.mode ? " · " + fmtAmount(g, compoundById(e.compoundId)) : ""}</div>\n      ${syringeSvg(v, appData.settings.barrel, { compact: !0 })}\n      <div class="tiny muted" id="lg-mix">${u ? "New vial: " : ""}${esc(fmt(toNum(t.vialMg), 2))} ${massUnit(n)} + ${esc(fmt(p, 2))} mL water = ${fmt(m, 2)} ${concUnit(n)}</div>\n      ${v > appData.settings.barrel ? `<div class="tiny" style="color:var(--alert)">Bigger than your ${appData.settings.barrel}-unit barrel.</div>` : ""}\n    </div>`
@@ -191,7 +195,7 @@ function logView() {
       ),
       l(),
       i.querySelector("#lg-when").addEventListener("change", (t) => {
-        ((e.when = t.target.value), h());
+        ((e.when = t.target.value), (e.whenSet = 1), h());
       }),
       i.querySelector("#lg-n").addEventListener("input", (t) => {
         e.notes = t.target.value;
@@ -211,9 +215,20 @@ function logView() {
         : ((e.protocolId = ""), (e.pen = !1), c());
     }),
     o.querySelector("#lg-c").addEventListener("change", (t) => {
-      e.compoundId = t.target.value;
-      const n = currentBatch(e.compoundId);
+      const was = protocolById(e.protocolId),
+        id = t.target.value;
+      if (was && was.compoundId !== id) {
+        // b113: another compound can't be logged under this protocol. Move to that compound's own one if there is
+        // just one running, else it is a one-off.
+        const own = appData.protocols.filter((p) => p.active && p.compoundId === id);
+        if (1 === own.length)
+          return ((ui.logDraft = Object.assign(newLogDraft(own[0].id), { when: e.when, whenSet: e.whenSet, notes: e.notes })), void redrawPage());
+        ((e.protocolId = ""), (e.pen = !1), (e.slot = ""));
+      }
+      e.compoundId = id;
+      const n = currentBatch(id);
       ((e.batchId = n ? n.id : ""),
+        "amount" === e.mode && (isIU(compoundById(id)) ? (e.unit = "iu") : "iu" === e.unit && (e.unit = "mg")),
         e.protocolId ||
           ((e.route = routeOf(null, e.compoundId)), e.site && !siteRoutes(e.site).includes(e.route) && (e.site = "")),
         redrawPage());
@@ -245,8 +260,11 @@ function logView() {
 function saveLog() {
   const e = ui.logDraft;
   if (!e._doseMg && "amount" === e.mode && !toNum(e.dose)) return void toast("Enter a dose first.");
-  const t = new Date(e.when),
-    n = e._conc ? (toNum(e.purge) / UNITS_PER_ML) * e._conc : 0,
+  if (!e._doseMg)
+    return void toast(e._conc ? "Enter a dose first." : "Pick a vial that has been mixed, or switch to Amount and enter the dose.");
+  const t = new Date(e.when);
+  if (isNaN(t)) return void toast("Enter when you took it.");
+  const n = e._conc ? (toNum(e.purge) / UNITS_PER_ML) * e._conc : 0,
     a = {
       id: newId(),
       protocolId: e.protocolId,
@@ -280,10 +298,12 @@ function saveLog() {
     const t = batchById(e.batchId),
       n = !!(e.newVial && t && toNum(t.sealed) > 0 && toNum(t.openMg) > 0);
     t && ((a.vialMg = toNum(t.vialMg)), toNum(e._drawMl) && (a.bacMl = toNum(e._drawMl)));
+    const sh = stockShort(t, a.doseMg + a.purgeMg, n);
+    sh && (a.short = sh);
     const s = takeFromStock(e.batchId, a.doseMg + a.purgeMg, n, e._opens ? toNum(e.newBac) : 0);
     s && ((a.opened = s), n && (a.newVial = !0));
   }
-  (useSupplies("shot"), saveData(), (ui.logDraft = null), (ui.tab = "today"), redrawPage());
+  (useSupplies("shot") && (a.sup = 1), saveData(), (ui.logDraft = null), (ui.tab = "today"), redrawPage());
   const i = a.opened ? batchById(a.batchId) : null;
   toast(
     `Logged ${fmtAmount(a.doseMg, compoundById(a.compoundId))} of ${compoundById(a.compoundId).name}.${i ? ` New vial opened${toNum(i.bacMl) ? `, mixed with ${fmt(toNum(i.bacMl), 2)} mL` : ""}.` : ""}`,
@@ -297,8 +317,9 @@ function deleteLog(e, t) {
         t = n.opened;
       e && t && t.tok && e.openTok === t.tok && Math.abs(toNum(e.openMg) + toNum(t.fromNew) - toNum(e.vialMg)) < 1e-6
         ? undoOpenVial(e, t)
-        : returnToStock(n.batchId, toNum(n.doseMg) + toNum(n.purgeMg));
+        : returnToStock(n.batchId, toNum(n.doseMg) + toNum(n.purgeMg) - toNum(n.short));
     }
+    n.sup && returnSupplies("shot");
     ((appData.logs = appData.logs.filter((t) => t.id !== e)), t || saveData());
   }
 }

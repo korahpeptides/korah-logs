@@ -70,6 +70,11 @@
     }
   },
   "mustDefine": [
+    "adoptSettings",
+    "markPause",
+    "newDay",
+    "restoreData",
+    "runOutDays",
     "LLget",
     "PnBase",
     "absorbRate",

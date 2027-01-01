@@ -10,7 +10,7 @@ function toolsView() {
     n = sortBatches(appData.batches.filter((e) => "finished" !== e.status))
       .map((e) => {
         const t = compoundById(e.compoundId);
-        return `<option value="${e.id}">${esc(t ? t.name : "?")} · ${esc(e.vialMg)} mg${e.bacMl ? " in " + esc(e.bacMl) + " mL" : ""}</option>`;
+        return `<option value="${e.id}">${esc(t ? t.name : "?")} · ${esc(e.vialMg)} ${massUnit(t)}${e.bacMl ? " in " + esc(e.bacMl) + " mL" : ""}</option>`;
       })
       .join(""),
     a = htmlEl(
@@ -41,7 +41,7 @@ function toolsView() {
         ((a.querySelector("#a-vial").value = t.vialMg),
           (a.querySelector("#a-bac").value = t.bacMl || ""),
           (a.querySelector("#a-vu").value = isIU(compoundById(t.compoundId)) ? "iu" : "mg"));
-        const e = appData.protocols.find((e) => e.compoundId === t.compoundId);
+        const e = calcDose(t.compoundId);
         e && ((a.querySelector("#a-dose").value = e.dose), (a.querySelector("#a-unit").value = e.unit));
       }
       s();
@@ -72,7 +72,7 @@ function toolsView() {
       if (t) {
         ((o.querySelector("#b-vial").value = t.vialMg),
           (o.querySelector("#b-vu").value = isIU(compoundById(t.compoundId)) ? "iu" : "mg"));
-        const e = appData.protocols.find((e) => e.compoundId === t.compoundId);
+        const e = calcDose(t.compoundId);
         e && ((o.querySelector("#b-dose").value = e.dose), (o.querySelector("#b-unit").value = e.unit));
       }
       i();
@@ -82,16 +82,16 @@ function toolsView() {
     e.appendChild(t));
   const l = [...new Set(appData.batches.filter((e) => "finished" !== e.status).map((e) => e.compoundId))];
   if (l.length) {
-    if (!toolsRunway.cid || !l.includes(toolsRunway.cid)) {
-      toolsRunway.cid = l[0];
-      const e = appData.protocols.find((e) => e.compoundId === toolsRunway.cid && e.active);
-      if (e) {
-        const t = doseOn(e, todayIso());
-        ((toolsRunway.dose = t.dose),
-          (toolsRunway.unit = t.unit),
-          (toolsRunway.freq = "daily" === e.sched ? (e.split ? "twice" : "daily") : "custom"));
-      }
-    }
+    // b113: starts from the protocol as it is ("plan" = its own schedule), for every compound picked
+    const plan = (cid) => appData.protocols.find((e) => e.compoundId === cid && e.active),
+      startFrom = (cid) => {
+        const e = plan(cid),
+          t = e ? doseOn(e, todayIso()) : { dose: "", unit: isIU(compoundById(cid)) ? "iu" : "mg" };
+        toolsRunway = { cid, dose: t.dose, unit: t.unit || "mg", freq: e ? "plan" : "daily", addVials: toolsRunway.addVials, vialMg: toolsRunway.vialMg };
+      },
+      planText = (cid) => (plan(cid) ? `Same as your protocol (${scheduleText(plan(cid))})` : "Same as your protocol");
+    (!toolsRunway.cid || !l.includes(toolsRunway.cid) || ("plan" === toolsRunway.freq && !plan(toolsRunway.cid))) &&
+      startFrom(l.includes(toolsRunway.cid) ? toolsRunway.cid : l[0]);
     const t = htmlEl(
         `<div class="panel"><h2>Runway simulator</h2><div class="pbody">\n      <p class="tiny muted" style="margin:0 0 12px">How long your stock lasts at a dose you are thinking about, rather than the one you are on.</p>\n      <div class="fgrid3">\n        <div class="field"><label for="c-c">Compound</label><select id="c-c">${l
           .map((e) => {
@@ -100,7 +100,7 @@ function toolsView() {
           })
           .join(
             "",
-          )}</select>\n          <span class="hint" id="c-hand"></span></div>\n        <div class="field"><label for="c-d">Dose to try</label>\n          <div class="unitwrap"><input id="c-d" type="number" step="any" min="0" value="${esc(toolsRunway.dose)}">\n            <select id="c-u"><option value="mg"${"mg" === toolsRunway.unit ? " selected" : ""}>mg</option><option value="mcg"${"mcg" === toolsRunway.unit ? " selected" : ""}>mcg</option><option value="iu"${"iu" === toolsRunway.unit ? " selected" : ""}>IU</option></select></div>\n          <span class="hint" id="c-now"></span></div>\n        <div class="field"><label for="c-f">How often</label><select id="c-f">\n          <option value="daily"${"daily" === toolsRunway.freq ? " selected" : ""}>Daily</option>\n          <option value="2"${"2" === toolsRunway.freq ? " selected" : ""}>Every other day</option>\n          <option value="3"${"3" === toolsRunway.freq ? " selected" : ""}>Every 3 days</option>\n          <option value="7"${"7" === toolsRunway.freq ? " selected" : ""}>Weekly</option>\n          <option value="twice"${"twice" === toolsRunway.freq ? " selected" : ""}>Twice a day</option></select></div></div>\n      <div class="fgrid">\n        <div class="field"><label for="c-av">Vials to add</label><input id="c-av" type="number" min="0" step="1" value="${esc(toolsRunway.addVials)}"><span class="hint">Optional</span></div>\n        <div class="field"><label for="c-vm">Of what size (mg)</label><input id="c-vm" type="number" step="any" min="0" value="${esc(toolsRunway.vialMg)}" placeholder=""></div></div>\n      <div id="c-out"></div></div></div>`,
+          )}</select>\n          <span class="hint" id="c-hand"></span></div>\n        <div class="field"><label for="c-d">Dose to try</label>\n          <div class="unitwrap"><input id="c-d" type="number" step="any" min="0" value="${esc(toolsRunway.dose)}">\n            <select id="c-u"><option value="mg"${"mg" === toolsRunway.unit ? " selected" : ""}>mg</option><option value="mcg"${"mcg" === toolsRunway.unit ? " selected" : ""}>mcg</option><option value="iu"${"iu" === toolsRunway.unit ? " selected" : ""}>IU</option></select></div>\n          <span class="hint" id="c-now"></span></div>\n        <div class="field"><label for="c-f">How often</label><select id="c-f">\n          <option value="plan"${"plan" === toolsRunway.freq ? " selected" : ""}${plan(toolsRunway.cid) ? "" : " disabled hidden"}>${esc(planText(toolsRunway.cid))}</option>\n          <option value="daily"${"daily" === toolsRunway.freq ? " selected" : ""}>Daily</option>\n          <option value="2"${"2" === toolsRunway.freq ? " selected" : ""}>Every other day</option>\n          <option value="3"${"3" === toolsRunway.freq ? " selected" : ""}>Every 3 days</option>\n          <option value="7"${"7" === toolsRunway.freq ? " selected" : ""}>Weekly</option>\n          <option value="twice"${"twice" === toolsRunway.freq ? " selected" : ""}>Twice a day</option></select></div></div>\n      <div class="fgrid">\n        <div class="field"><label for="c-av">Vials to add</label><input id="c-av" type="number" min="0" step="1" value="${esc(toolsRunway.addVials)}"><span class="hint">Optional</span></div>\n        <div class="field"><label for="c-vm">Of what size (<span id="c-vu">${massUnit(compoundById(toolsRunway.cid))}</span>)</label><input id="c-vm" type="number" step="any" min="0" value="${esc(toolsRunway.vialMg)}" placeholder=""></div></div>\n      <div id="c-out"></div></div></div>`,
       ),
       n = () => {
         toolsRunway = {
@@ -115,22 +115,32 @@ function toolsView() {
           n = toMg(toolsRunway.dose, toolsRunway.unit),
           a = "daily" === toolsRunway.freq ? 1 : "twice" === toolsRunway.freq ? 2 : 1 / toNum(toolsRunway.freq),
           s = n > 0 ? Math.floor(e / n) : null,
-          o = null !== s && a > 0 ? Math.floor(s / a) : null,
+          o = "plan" === toolsRunway.freq && plan(toolsRunway.cid) ? (n > 0 ? runOutDays(e, [plan(toolsRunway.cid)], n) : null) : null !== s && a > 0 ? Math.floor(s / a) : null,
           i = toNum(appData.settings.targetDays) || 90,
           l = daysLeft(toolsRunway.cid);
         t.querySelector("#c-hand").textContent = `${fmtAmount(stockMg(toolsRunway.cid), compoundById(toolsRunway.cid))} on hand`;
         const r = appData.protocols.find((e) => e.compoundId === toolsRunway.cid && e.active),
           c = r ? doseOn(r, todayIso()) : null;
         ((t.querySelector("#c-now").textContent = c
-          ? `You take ${fmt(toNum(c.dose), 3)} ${c.unit} at the moment${c.of ? ` — phase ${c.phase} of ${c.of}${c.holding ? ", held" : ""}` : ""}.`
+          ? `You take ${fmt(toNum(c.dose), 3)} ${"iu" === c.unit ? "IU" : c.unit} at the moment${c.of ? ` — phase ${c.phase} of ${c.of}${c.holding ? ", held" : ""}` : ""}.`
           : ""),
           (t.querySelector("#c-out").innerHTML =
-            `\n        <div style="background:var(--surface-2);border:1px solid var(--rule-soft);border-radius:7px;padding:12px">\n          <div class="eyebrow" style="margin:0 0 4px">Your stock lasts</div>\n          <div class="big-read" style="color:${null === o ? "var(--ink-2)" : o >= i ? "var(--done)" : o < 0.34 * i ? "var(--alert)" : "var(--due)"}">${null === o ? "—" : fmtDuration(o)}<small> left</small></div>\n          <div class="bar ${null === o ? "" : o >= i ? "good" : o < 0.34 * i ? "bad" : "warn"}" style="margin:10px 0 8px">\n            <i style="width:${null === o ? 0 : Math.min(100, (o / i) * 100)}%"></i></div>\n          <div class="tiny muted">${null === s ? "Enter a dose." : `${s} doses left · until ${shortDateYear(addDays(todayIso(), o))}`}</div>\n          <div class="tiny muted">${fmtAmount(e, compoundById(toolsRunway.cid))} on hand${toolsRunway.addVials ? ` (including ${toolsRunway.addVials} new vial${toolsRunway.addVials > 1 ? "s" : ""})` : ""}</div>\n          <div class="tiny muted">As things stand: ${null === l ? "no active protocol" : fmtDuration(l) + " left"}</div>\n        </div>`));
+            `\n        <div style="background:var(--surface-2);border:1px solid var(--rule-soft);border-radius:7px;padding:12px">\n          <div class="eyebrow" style="margin:0 0 4px">Your stock lasts</div>\n          <div class="big-read" style="color:${null === o ? "var(--ink-2)" : o >= i ? "var(--done)" : o < 0.34 * i ? "var(--alert)" : "var(--due)"}">${null === o ? "—" : fmtDuration(o)}<small> left</small></div>\n          <div class="bar ${null === o ? "" : o >= i ? "good" : o < 0.34 * i ? "bad" : "warn"}" style="margin:10px 0 8px">\n            <i style="width:${null === o ? 0 : Math.min(100, (o / i) * 100)}%"></i></div>\n          <div class="tiny muted">${null === s ? "Enter a dose." : `${s} doses left${null === o ? "" : ` · until ${shortDateYear(addDays(todayIso(), o))}`}`}</div>\n          <div class="tiny muted">${fmtAmount(e, compoundById(toolsRunway.cid))} on hand${toolsRunway.addVials ? ` (including ${toolsRunway.addVials} new vial${toolsRunway.addVials > 1 ? "s" : ""})` : ""}</div>\n          <div class="tiny muted">As things stand: ${null === l ? "no active protocol" : fmtDuration(l) + " left"}</div>\n        </div>`));
       };
     (t.querySelectorAll("input,select").forEach((e) => e.addEventListener("input", n)),
       t.querySelector("#c-c").addEventListener("change", () => {
-        const e = currentBatch(t.querySelector("#c-c").value);
-        (e && (t.querySelector("#c-vm").value = e.vialMg), n());
+        const cid = t.querySelector("#c-c").value,
+          e = currentBatch(cid),
+          po = t.querySelector('#c-f option[value="plan"]');
+        (startFrom(cid),
+          (t.querySelector("#c-d").value = toolsRunway.dose),
+          (t.querySelector("#c-u").value = toolsRunway.unit),
+          (po.textContent = planText(cid)),
+          (po.disabled = po.hidden = !plan(cid)),
+          (t.querySelector("#c-f").value = toolsRunway.freq),
+          (t.querySelector("#c-vu").textContent = massUnit(compoundById(cid))),
+          e && (t.querySelector("#c-vm").value = e.vialMg),
+          n());
       }),
       e.appendChild(t),
       setTimeout(n, 0));
@@ -234,6 +244,15 @@ function mergeData(e, t) {
   return a;
 }
 const DEL_KEEP_DAYS = 90;
+// b113: a sync used to swap the settings for a new object, while an open page (Settings) still wrote to the old one,
+// so the next change was lost. Now the merged values go into the object already in use.
+function adoptSettings(old, now) {
+  const plain = (x) => x && "object" == typeof x && !Array.isArray(x);
+  if (!plain(old) || old === now) return now;
+  for (const k of Object.keys(old)) k in now || delete old[k];
+  for (const k of Object.keys(now)) old[k] = old[k] !== now[k] && plain(old[k]) && plain(now[k]) ? adoptSettings(old[k], now[k]) : now[k];
+  return old;
+}
 // b77: merge settings one by one. Each side's change time per setting is in _mk; a copy from before b77
 // has none, so its whole-settings time (_m) stands in. Ties keep this device's value.
 function mergeSettings(mine, theirs) {

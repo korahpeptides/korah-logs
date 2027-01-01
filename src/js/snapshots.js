@@ -140,6 +140,11 @@ async function snapRestore(id) {
   var snap = JSON.parse(rec.z ? await gunzip(rec.body) : rec.body);
   if (!snap || !Array.isArray(snap.compounds)) throw new Error("That copy could not be read.");
   if (!(await snapBefore("before restoring the copy from " + fullDate(rec.date)))) return false;
+  restoreData(snap);
+  return true;
+}
+// puts a whole data object back so that it wins the next sync (daily copies, and since b113 an imported backup)
+function restoreData(snap) {
   var now = Date.now(),
     keepSync = appData.settings && appData.settings.sync,
     nd = Object.assign(emptyData(), snap);
@@ -159,7 +164,6 @@ async function snapRestore(id) {
   for (var k in nd.settings) k !== "_m" && k !== "_mk" && (nd.settings._mk[k] = now);
   appData = nd;
   saveData();
-  return true;
 }
 
 function fmtDay(t) {

@@ -25,13 +25,24 @@ function quickLog(e, t, sl) {
       ...(sl ? { slot: sl } : {}),
     };
   appData.logs.push(l);
+  const r = drawLoggedDose(l);
+  return (saveData(), noUnitsNote(n, l, t) || shortNote(l) || (r ? newVialNote(l) : ""));
+}
+// takes a just-logged dose off its vial and the supplies (shared by quickLog and logOnDate since b113)
+function drawLoggedDose(l) {
   let r = null;
-  return (
-    l.batchId && (fillVialFromBatch(l), (r = takeFromStock(l.batchId, l.doseMg)), r && (l.opened = r)),
-    "taken" === t && useSupplies("shot"),
-    saveData(),
-    noUnitsNote(n, l, t) || (r ? newVialNote(l) : "")
-  );
+  if (l.batchId) {
+    fillVialFromBatch(l);
+    const sh = stockShort(batchById(l.batchId), l.doseMg);
+    (sh && (l.short = sh), (r = takeFromStock(l.batchId, l.doseMg)), r && (l.opened = r));
+  }
+  return ("taken" === l.status && useSupplies("shot") && (l.sup = 1), r);
+}
+function shortNote(l) {
+  const c = compoundById(l.compoundId);
+  return l.short
+    ? `Logged ${fmtAmount(l.doseMg, c)}, but that vial only had ${fmtAmount(l.doseMg - l.short, c)} left, so ${fmtAmount(l.short, c)} did not come off stock.`
+    : "";
 }
 function fillVialFromBatch(e) {
   const t = batchById(e.batchId);
@@ -56,7 +67,9 @@ function noUnitsNote(e, t, n) {
         : `Logged, but no units worked out — ${compoundName(e.compoundId)} has no vial in stock, so stock was not touched.`;
 }
 function useSupplies(e) {
-  for (const t of appData.supplies) t.per === e && (t.count = Math.max(0, toNum(t.count) - toNum(t.each || 1)));
+  let n = !1;
+  for (const t of appData.supplies) t.per === e && ((t.count = Math.max(0, toNum(t.count) - toNum(t.each || 1))), (n = !0));
+  return n;
 }
 function returnSupplies(e) {
   for (const t of appData.supplies) t.per === e && (t.count = toNum(t.count) + toNum(t.each || 1));
@@ -102,7 +115,7 @@ function protocolsView() {
             })()
         : logFor(t.id, todayIso()),
       l = weeksLeft(t),
-      d = nextDueDate(t, todayIso()),
+      d = t.active ? nextDueDate(t, isDue(t, todayIso()) && !openSlotsToday(t).length ? addDays(todayIso(), 1) : todayIso()) : null,
       r = cyclePosition(t, todayIso()),
       c = t.cycling && !r.on;
     let u = null;

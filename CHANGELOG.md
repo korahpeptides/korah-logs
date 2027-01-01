@@ -1,5 +1,26 @@
 # Changelog
 
+## b113 — 2026-12-31
+A round of fixes after a line-by-line check. No saved data is changed or removed.
+
+**Today.** Left open overnight, the app now moves on to the new day by itself. Coming up always lists the next days, however many shots are due today. Today's shots only count as missed once the day is over. Logging from further down the page no longer jumps to the top. The suggested site is never the shoulder blades. When the open vial holds less than the dose, Today and the log screen say so, and only what was in the vial comes off stock.
+
+**Protocols and adherence.** Pausing keeps the days before it, and resuming no longer marks the paused days as missed. For a protocol that was paused before this build, the pause is counted from the day after its last logged shot. Going from AM + PM to once a day keeps the earlier days as they were. If a protocol has early days with no saved schedule, Edit now offers to fill them in. Next shot moves on once today's is logged. Insights no longer flags shots from days whose schedule isn't known.
+
+**Logging.** Picking another compound on the log screen moves to that compound's own protocol, or a one-off. The + button starts on a shot that is still due. An empty date, or a volume with no mixed vial, now gives a message.
+
+**History.** A second shot of one protocol on the same day shows in the calendar. Shots off schedule say why and can be cleared. Deleting a taken shot asks first. Skipped shots are grey in the list, and the list loads 50 at a time.
+
+**Stock.** How long stock lasts follows the schedule day by day, so rest weeks, phases and end dates count. For a protocol that is about to end, it shows how long the stock lasts if you carry on. Supplies go down for shots marked in the calendar and come back on undo.
+
+**Labels, Tools and exports.** The line between the bars follows the route (IM, oral and so on) unless you saved your own wording. Strengths such as 2.5 mg are no longer rounded. IU vials say IU. The draw and mixing calculators start from today's phase, and the runway simulator from the protocol's own schedule. The shot export has the local date and time, and a dose_unit column: `dose_mg` is now `dose`, `vial_mg` is `vial_strength`, and `datetime` is `date` and `time`.
+
+**Sync and backup.** Importing a backup with sync on now sticks; before, the next sync put the newer cloud copy back. Settings changed just after a sync are saved. A wrong passphrase no longer replaces the saved one. Shots logged offline are sent as soon as the connection is back.
+
+**Labs.** A result that arrives in another kind of unit (mg/dL for a test kept in mmol/L) becomes its own test, and the earlier results keep their unit and range. Numbers with a comma, such as 1,024, are read correctly.
+
+**Workouts (personal tracker only).** If the weight stayed the same and then went up last time (110, 110, 120), the next workout starts at the heavier one. A weight that climbs from the first set (280, 300, 340) stays as it was. Removing a set or an exercise no longer moves a weight you typed to the next one. Heart rate starts from the last one you noted (120 if there is none), never saves 0, can be added to a past workout, and is in the spreadsheet.
+
 ## b112 — 2026-12-31
 Workouts: **time and heart rate.** A timed set (Sled Push (Duration), planks, cardio) has a **Start timer** button under its time. Tap it when you start, **Stop timer** when you finish, and the stopped time goes into the set. It keeps counting if the phone locks or the app closes, and finishing the set stops it too. Every set also has a **Heart rate** box with minus and plus, and the set rows show it as "bpm". Both are saved with the workout and are optional. Personal tracker only.
 

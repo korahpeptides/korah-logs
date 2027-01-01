@@ -11,7 +11,7 @@ function labelsView() {
             ? `<select id="lb-pick" style="width:auto;min-width:220px">${sortBatches(t)
                 .map((e) => {
                   const t = compoundById(e.compoundId);
-                  return `<option value="${e.id}"${ui.labelId === e.id ? " selected" : ""}>${esc(t ? t.name : "?")} · ${esc(e.vialMg)} mg${e.lot ? " · " + esc(e.lot) : ""}</option>`;
+                  return `<option value="${e.id}"${ui.labelId === e.id ? " selected" : ""}>${esc(t ? t.name : "?")} · ${esc(e.vialMg)} ${massUnit(t)}${e.lot ? " · " + esc(e.lot) : ""}</option>`;
                 })
                 .join("")}</select>`
             : ""
@@ -171,7 +171,8 @@ function labelsView() {
       ((appData.settings.labelDefaults = {
         ribbon: a.ribbon,
         under: a.under,
-        between: a.between,
+        // the route wording is worked out for each vial, so it is not stored as the default for all of them
+        between: Object.values(LABEL_ROUTES).includes(a.between) ? LABEL_SUBQ : a.between,
         small: a.small,
         made: a.made,
       }),
@@ -190,3 +191,8 @@ function labelsView() {
 let toolsDraw = { vialMg: 10, bacMl: 2, dose: 2.5, unit: "mg", vialUnit: "mg", barrel: 100, from: "" },
   toolsReverse = { vialMg: 10, dose: 2.5, unit: "mg", vialUnit: "mg", units: 25, from: "" },
   toolsRunway = { cid: "", dose: "", unit: "mg", freq: "daily", addVials: 0, vialMg: "" };
+// b113: the dose a calculator starts from: today's, in the phase the protocol is in
+function calcDose(cid) {
+  const p = appData.protocols.find((x) => x.compoundId === cid && x.active) || appData.protocols.find((x) => x.compoundId === cid);
+  return p ? doseOn(p, todayIso()) : null;
+}

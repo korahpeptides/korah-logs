@@ -167,15 +167,18 @@ function download(e, t) {
 }
 function exportCsv() {
   const e = [
+    // b113: local date and time, and the unit next to the amount (HGH is in IU, not mg)
     [
-      "datetime",
+      "date",
+      "time",
       "dose_slot",
       "compound",
-      "dose_mg",
+      "dose",
+      "dose_unit",
       "units",
       "purge_units",
       "site",
-      "vial_mg",
+      "vial_strength",
       "water_ml",
       "lot",
       "status",
@@ -186,10 +189,12 @@ function exportCsv() {
     const n = compoundById(t.compoundId),
       a = batchById(t.batchId);
     e.push([
-      t.at || t.date,
+      t.date,
+      t.at ? localDateTime(new Date(t.at)).slice(11) : "",
       slotLabel(t.slot),
       n ? n.name : "",
       t.doseMg,
+      massUnit(n),
       t.units,
       t.purgeUnits || 0,
       t.site ? siteLabel(t) : "",
@@ -197,12 +202,12 @@ function exportCsv() {
       t.bacMl || "",
       a ? a.lot : "",
       t.status,
-      (t.notes || "").replace(/"/g, '""'),
+      t.notes || "",
     ]);
   }
   (download(
     `shot-log-${todayIso()}.csv`,
-    new Blob([e.map((e) => e.map((e) => `"${null == e ? "" : e}"`).join(",")).join("\n")], {
+    new Blob([e.map((e) => e.map((e) => `"${String(null == e ? "" : e).replace(/"/g, '""')}"`).join(",")).join("\n")], {
       type: "text/csv",
     }),
   ),
@@ -217,10 +222,14 @@ function importBackup(e) {
       const e = JSON.parse(n.result);
       if (!e || !Array.isArray(e.compounds)) throw 0;
       if (!(await snapBefore("before importing a backup"))) return;
-      ((appData = Object.assign(emptyData(), e)),
-        (appData.settings = Object.assign(emptyData().settings, e.settings || {})),
-        rememberSeen(),
-        saveData(),
+      // b113: with sync on, the file has to win over the cloud copy, or the next sync puts the old data back.
+      // With sync off it is loaded as it is, so signing in later still keeps whatever is newer.
+      (SYNC_HERE && syncSettings().enabled
+        ? restoreData(e)
+        : ((appData = Object.assign(emptyData(), e)),
+          (appData.settings = Object.assign(emptyData().settings, e.settings || {})),
+          rememberSeen(),
+          saveData()),
         applyTheme(),
         redrawPage(),
         toast("Backup restored."));

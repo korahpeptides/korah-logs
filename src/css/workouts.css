@@ -18,6 +18,8 @@ input.wo-note:focus{padding:4px 8px;background:var(--field)}
 .wo-n[data-t=D]{color:var(--signal)}
 .wo-n[data-t=F]{color:var(--alert)}
 .wo-prev{text-align:center;color:var(--ink-2);font-size:13.5px;font-family:var(--mono)}
+.wo-hrline{grid-column:2/-1;display:flex;align-items:center;justify-content:flex-end;gap:8px;font-size:13px;color:var(--ink-2)}
+.wo-row .wo-hrline input{width:76px}
 .wo-tick,.wo-del{width:42px;height:40px;border-radius:6px;border:1px solid var(--rule);background:var(--surface-2);color:var(--ink-3);font-size:18px;padding:0}
 .wo-tick[aria-pressed=true]{background:var(--done);border-color:var(--done);color:var(--surface)}
 .wo-del{border-color:transparent;background:none}

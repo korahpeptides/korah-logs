@@ -43,6 +43,7 @@ function histListBar() {
   );
   bar.querySelector("#h-comp").addEventListener("change", function (e) {
     ui.histComp = e.target.value || null;
+    ui.histN = 0;
     redrawPage();
   });
   var all = bar.querySelector("#h-all");
@@ -103,6 +104,7 @@ document.addEventListener("click", function (e) {
   var b = e.target.closest && e.target.closest("[data-hcomp]");
   if (b) {
     ui.histComp = b.dataset.hcomp;
+    ui.histN = 0;
     redrawPage();
   }
 });

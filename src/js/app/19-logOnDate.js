@@ -2,7 +2,7 @@
 function logOnDate(e, t, n, sl) {
   const a = protocolById(e);
   if (!a) return;
-  sl = a.split ? sl || "am" : "";
+  sl = doseSlots(a, t).length > 1 ? sl || "am" : "";
   const o = logFor(e, t, sl);
   o && deleteLog(o.id, !0);
   const i = doseMath(a, t),
@@ -24,12 +24,17 @@ function logOnDate(e, t, n, sl) {
     notes: "",
     ...(sl ? { slot: sl } : {}),
   });
-  const r = appData.logs[appData.logs.length - 1];
-  let c = null;
-  return (
-    r.batchId && (fillVialFromBatch(r), (c = takeFromStock(r.batchId, r.doseMg)), c && (r.opened = c)),
-    saveData(),
-    noUnitsNote(a, r, n) || (c ? newVialNote(r) : "")
+  const r = appData.logs[appData.logs.length - 1],
+    c = drawLoggedDose(r);
+  return (saveData(), noUnitsNote(a, r, n) || shortNote(r) || (c ? newVialNote(r) : ""));
+}
+// b113: deleting a taken shot asks first
+function askDelete(id) {
+  const g = appData.logs.find((x) => x.id === id);
+  if (!g || "taken" !== g.status) return !!g;
+  const c = compoundById(g.compoundId);
+  return confirm(
+    `Delete the ${fmtAmount(toNum(g.doseMg), c)} shot of ${c ? c.name : "this compound"} on ${fullDate(g.date)}${g.at ? ", " + clockTime(new Date(g.at)) : ""}?${g.batchId ? " The dose goes back to its vial." : ""}`,
   );
 }
 // b105: Korah Color Punch (charcoal) is the look; "paper" is Light. A community member who had picked
@@ -54,13 +59,13 @@ function applyTheme() {
   else if ((e.preventDefault(), n.go)) ((ui.tab = n.go), "log" === n.go && (ui.logDraft = null), redrawPage());
   else if (n.logp) {
     const e = quickLog(n.logp, "taken", n.slot);
-    (redrawPage(), toast(e || "Logged."));
-  } else if (n.missp) (quickLog(n.missp, "missed", n.slot), redrawPage(), toast("Marked as missed."));
+    (redrawPage(2), toast(e || "Logged."));
+  } else if (n.missp) (quickLog(n.missp, "missed", n.slot), redrawPage(2), toast("Marked as missed."));
   // b86: Skip = left out on purpose. Logged as "skipped": not counted as missed, nothing taken from stock.
-  else if (n.skipp) (quickLog(n.skipp, "skipped", n.slot), redrawPage(), toast("Skipped. Tap Skipped to undo."));
+  else if (n.skipp) (quickLog(n.skipp, "skipped", n.slot), redrawPage(2), toast("Skipped. Tap Skipped to undo."));
   else if (n.undop) {
     const e = logFor(n.undop, todayIso(), n.slot);
-    (e && deleteLog(e.id), redrawPage(), toast("Cleared."));
+    (e && deleteLog(e.id), redrawPage(2), toast("Cleared."));
   } else if (n.logfor) ((ui.logDraft = newLogDraft(n.logfor, n.slot)), (ui.tab = "log"), redrawPage());
   else if (n.hasOwnProperty("newproto")) protocolForm();
   else if (n.editproto) protocolForm(n.editproto);
@@ -68,8 +73,9 @@ function applyTheme() {
     const e = protocolById(n.pauseproto);
     e &&
       ((e.active = !e.active),
+      markPause(e, !e.active),
       saveData(),
-      redrawPage(),
+      redrawPage(2),
       toast(
         e.active
           ? `${compoundName(e.compoundId)} resumed.`
@@ -81,13 +87,13 @@ function applyTheme() {
   else if (n.editsol) solutionForm(n.editsol);
   else if (n.hasOwnProperty("newsup")) supplyForm();
   else if (n.editsup) supplyForm(n.editsup);
-  else if (n.calday) ((ui.calDay = n.calday), redrawPage());
+  else if (n.calday) ((ui.calDay = n.calday), redrawPage(2));
   else if (n.mark) {
     const e = logOnDate(n.p, n.d, n.mark, n.slot);
-    (redrawPage(), e && toast(e));
+    (redrawPage(2), e && toast(e));
   } else
     n.clear
-      ? (deleteLog(n.clear), redrawPage())
+      ? askDelete(n.clear) && (deleteLog(n.clear), redrawPage(2), toast("Deleted."))
       : n.hasOwnProperty("newcomp")
         ? compoundForm()
         : n.editcomp
@@ -119,12 +125,16 @@ const PAGES = {
   settings: settingsView,
   more: moreView,
 };
+// redrawPage() goes to the top. redrawPage(1) is for redraws nobody asked for: it stays where the page is scrolled and
+// waits while a box is being typed in. redrawPage(2) (b113) is for a tap: it stays in place and always redraws.
+let drawnDay = ""; // the date the page was last drawn on
 function redrawPage(k) {
   const y0 = window.scrollY;
-  if (k) {
+  if (k && 2 !== k) {
     const a0 = document.activeElement;
     if (a0 && /^(INPUT|SELECT|TEXTAREA)$/.test(a0.tagName) && qs("#view").contains(a0)) return;
   }
+  drawnDay = todayIso();
   ("weight" !== ui.tab || appData.settings.trackWeight || (ui.tab = "today"), drawRail());
   const e = qs("#view"),
     tab0 = ui.tab,
@@ -132,6 +142,18 @@ function redrawPage(k) {
   ((e.innerHTML = ""), e.appendChild((PAGES[ui.tab] || todayView)()), keep.length && ui.tab === tab0 && restoreUnsaved(e, keep));
   window.scrollTo({ top: k ? y0 : 0 });
 }
+// b113: left open past midnight (or brought back the next morning), the page used to go on showing yesterday.
+function newDay() {
+  const was = drawnDay;
+  if (!was || was === todayIso()) return;
+  (ui.calDay === was && (ui.calDay = null), ui.calMonth === was.slice(0, 7) && (ui.calMonth = null));
+  ui.logDraft && !ui.logDraft.whenSet && (ui.logDraft.when = localDateTime(new Date()));
+  redrawPage(1);
+}
+(document.addEventListener("visibilitychange", () => "visible" === document.visibilityState && newDay()),
+  window.addEventListener("focus", newDay),
+  window.addEventListener("pageshow", newDay),
+  setInterval(newDay, 3e4));
 // b77: a background redraw (redrawPage(1)) rebuilds the page from saved data. findUnsaved() notes every box on the page
 // whose contents differ from what the page drew (typed but not saved); restoreUnsaved() puts them back in the
 // rebuilt page. A box is put back only into the same box (same id, or same place, type and name) and
@@ -149,6 +171,9 @@ function findUnsaved(root) {
   const out = [];
   root.querySelectorAll("input,select,textarea").forEach((el, i) => {
     if (/^(file|button|submit|reset|image|hidden)$/.test(el.type)) return;
+    // b113: the workout editor saves every box as it is typed. Putting a box back here could write its number
+    // into another set after one was removed.
+    if (el.closest(".wo-edit")) return;
     const [v, dv] = fieldValues(el);
     // b83: a password box shown with its eye button is still a password box (it is redrawn hidden)
     v !== dv && out.push({ i, id: el.id, name: el.name, tag: el.tagName, type: el.dataset.eye ? "password" : el.type, v, dv });

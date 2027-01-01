@@ -46,7 +46,11 @@ function labStr(v) {
 }
 function labNumOrNull(v) {
   if (v === null || v === undefined || v === "") return null;
-  var n = parseFloat(String(v).replace(/[<>≤≥\s]/g, ""));
+  var n = parseFloat(
+    String(v)
+      .replace(/[<>≤≥\s]/g, "")
+      .replace(/(\d),(?=\d{3}(?!\d))/g, "$1"),
+  );
   return isFinite(n) ? n : null;
 }
 function labSlug(name) {
@@ -84,7 +88,9 @@ function labParse(txt) {
 
 /* Merge an import into the log. Nothing already here is deleted. On a test you already have,
    the lab's own facts (name, section, units, range) are updated, but your description, notes and
-   targets are kept. On a draw you already have, results are added or updated one by one. */
+   targets are kept. On a draw you already have, results are added or updated one by one.
+   b113: a test that arrives in another kind of unit (mg/dL for one kept in mmol/L) becomes a test of its own,
+   "Glucose (mg/dL)". Before, the new unit and range were put on the old results too. */
 function labApply(j) {
   labUndoSave();
   appData.labTests = appData.labTests || [];
@@ -101,6 +107,8 @@ function labApply(j) {
   var maxOrder = appData.labTests.reduce(function (a, x) {
     return Math.max(a, x.order || 0);
   }, 0);
+  var moved = {},
+    split = [];
   j.tests.forEach(function (t0) {
     if (!t0) {
       bad++;
@@ -131,6 +139,16 @@ function labApply(j) {
     var ix = appData.labTests.findIndex(function (x) {
       return x.id === id;
     });
+    if (ix >= 0 && labUnitsDiffer(labUnit(appData.labTests[ix]), labUnit(inc))) {
+      moved[id] = inc.id = id + "-" + labUnit(inc).toLowerCase().replace(/[µμ]/g, "u").replace(/%/g, "pct").replace(/[^a-z0-9]+/g, "-");
+      inc.name = name + " (" + labUnit(inc) + ")";
+      split.push(inc.name);
+      // the new name hides which test it is, so the unit conversion goes by the key
+      if (!inc.key) inc.key = (labConvEntry(appData.labTests[ix]) || { key: "" }).key;
+      ix = appData.labTests.findIndex(function (x) {
+        return x.id === inc.id;
+      });
+    }
     if (ix < 0) {
       inc.order = maxOrder + (inc.order === null ? nt + 1 : inc.order);
       appData.labTests.push(inc);
@@ -172,8 +190,9 @@ function labApply(j) {
     }
     var id = labStr(r0.id) || "draw-" + date;
     var res = {};
-    Object.keys(r0.results || {}).forEach(function (k) {
-      var v = labStr(r0.results[k]);
+    Object.keys(r0.results || {}).forEach(function (k0) {
+      var v = labStr(r0.results[k0]),
+        k = moved[k0] || k0;
       if (!v) return;
       res[k] = v;
       nr++;
@@ -256,6 +275,14 @@ function labApply(j) {
         " to a test that is not in the list, so " +
         (orphan === 1 ? "it does" : "they do") +
         " not show. Ask the AI to send the whole answer again.",
+    );
+  if (split.length)
+    warn.push(
+      "Came in a different unit from your earlier results, so kept as " +
+        (split.length === 1 ? "a separate test" : "separate tests") +
+        ": " +
+        split.join(", ") +
+        ".",
     );
   if (unread.length || warn.length) {
     openForm(
