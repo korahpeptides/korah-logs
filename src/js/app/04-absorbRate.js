@@ -53,18 +53,6 @@ function levelAt(e, t) {
   }
   return s;
 }
-// highest estimated level over the last `t` days (3-hour steps), used as the bar's full width
-function recentPeak(e, t = 30) {
-  const n = compoundById(e);
-  if (!n || !halfLifeOf(n) || !doseList(e).length) return 0;
-  let a = 0;
-  const s = Date.now();
-  for (let n = 24 * t; n >= 0; n -= 3) {
-    const t = levelAt(e, s - 36e5 * n);
-    t > a && (a = t);
-  }
-  return a;
-}
 function lastShot(e) {
   return (
     appData.logs
@@ -204,16 +192,18 @@ function vialSvg(e, t, n) {
   const a = Math.max(0, Math.min(1, e)) * (n - 12);
   return `<svg width="15" height="${n}" viewBox="0 0 15 ${n}" aria-hidden="true">\n    <rect x="2.5" y="5" width="10" height="${n - 7}" rx="2" fill="var(--field)" stroke="var(--rule)"/>\n    <rect x="2.5" y="${n - 2 - a}" width="10" height="${a}" rx="2" fill="${t}" opacity=".8"/>\n    <rect x="1" y="1.5" width="13" height="4" rx="1.5" fill="var(--ink-3)"/></svg>`;
 }
-function sparkSvg(e, t, n) {
+// marks (b114): places from 0 to 1 along the chart where a compound was started, stopped or changed
+// range (b114): a fixed [lowest, highest]. t = null leaves out the "peak" text.
+function sparkSvg(e, t, n, marks, range) {
   n = n || 110;
-  const a = Math.max(...e, 1e-9),
-    s = Math.min(...e, 0),
+  const a = range ? range[1] : Math.max(...e, 1e-9),
+    s = range ? range[0] : Math.min(...e, 0),
     o = a - s || 1,
     i = e
       .map((t, a) => [8 + (a / (e.length - 1 || 1)) * 504, n - 8 - ((t - s) / o) * (n - 16)])
       .map((e, t) => (t ? "L" : "M") + roundTo(e[0], 1) + " " + roundTo(e[1], 1))
       .join(" ");
-  return `<svg viewBox="0 0 520 ${n}" width="100%" height="${n}" preserveAspectRatio="none" role="img" aria-label="trend">\n    <path d="${i} L 512 ${n - 8} L 8 ${n - 8} Z" fill="var(--signal-soft)"/>\n    <path d="${i}" fill="none" stroke="var(--signal)" stroke-width="1.8" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>\n    <text x="8" y="12" font-size="10" font-family="ui-monospace,monospace" fill="var(--ink-3)">peak ${fmt(a, 2)} ${t}</text></svg>`;
+  return `<svg viewBox="0 0 520 ${n}" width="100%" height="${n}" preserveAspectRatio="none" role="img" aria-label="trend">\n    <path d="${i} L 512 ${n - 8} L 8 ${n - 8} Z" fill="var(--signal-soft)"/>\n    ${(marks || []).map((x) => `<line class="cmark" x1="${roundTo(8 + 504 * x, 1)}" x2="${roundTo(8 + 504 * x, 1)}" y1="16" y2="${n - 8}" stroke="var(--signal)" stroke-width="1" stroke-dasharray="2 3" vector-effect="non-scaling-stroke" opacity=".7"/>`).join("")}\n    <path d="${i}" fill="none" stroke="var(--signal)" stroke-width="1.8" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>\n    ${null === t ? "" : `<text x="8" y="12" font-size="10" font-family="ui-monospace,monospace" fill="var(--ink-3)">peak ${fmt(a, 2)} ${t}</text>`}</svg>`;
 }
 document.addEventListener("keydown", (e) => {
   "Escape" !== e.key || qs("#scrim").hidden || closeForm();

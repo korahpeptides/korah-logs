@@ -304,7 +304,7 @@ with sync_playwright() as pw:
                            appData.logs.push({id:'p'+i,protocolId:'ps',compoundId:'c1',date:dt,status:'taken',slot:'pm',doseMg:1}); } }
                   const S = insStats(addDays(T,-10), addDays(T,-1));
                   const before = doseSlots(appData.protocols[0], addDays(F,-1)), after = doseSlots(appData.protocols[0], F);
-                  ui.tab='history'; ui.histView='calendar'; ui.calDay=addDays(F,-1); ui.calMonth=null; redrawPage();
+                  ui.tab='history'; ui.histView='calendar'; ui.calDay=addDays(F,-1); ui.calMonth=addDays(F,-1).slice(0,7); redrawPage();
                   const dots = document.querySelector('[data-calday="'+addDays(F,-1)+'"]').dataset.of;
                   protocolForm('ps'); const m = qs('#modal');
                   const shown = m.querySelector('#p-sf').style.display !== 'none' && m.querySelector('#p-splitfrom').value === F;
@@ -696,6 +696,9 @@ PERSONAL_ONLY = {
     "Workouts styles": ".wo-row",
     "Hevy import": "Import from Hevy",
     "Workouts instructions": "Bring in your Hevy history",
+    "shot reminders code": "function shotPanel",
+    "shot reminders address": "rest/shots",
+    "shot reminders instructions": "Get a reminder when a shot is due",
 }
 for what, marker in PERSONAL_ONLY.items():
     check(f"separation: {what} in personal only", marker in html["personal"] and marker not in html["community"], marker)

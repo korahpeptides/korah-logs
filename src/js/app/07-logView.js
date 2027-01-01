@@ -83,12 +83,15 @@ function logView() {
         if (s === l) return;
         l = s;
         const i = o.querySelector("#lg-nvbox");
-        if (!t || (!a && !n)) return void (i.innerHTML = "");
+        if (!t || (!a && !n && !vialLateNote(t))) return void (i.innerHTML = "");
         const d = compoundById(t.compoundId),
           r = toNum(t.sealed),
           u = toNum(t.openMg),
           p = toNum(t.bacMl);
         let h = "";
+        // b114: the vial this dose comes out of is past its use-by date
+        const late = "tick" === n || "empty" === n ? "" : vialLateNote(t);
+        late && (h += `<p class="tiny latewarn" style="margin:0 0 12px;color:var(--alert)">${esc(late)}</p>`);
         (a &&
           (h += `<label class="check" style="margin-bottom:4px"><input type="checkbox" id="lg-nv"${e.newVial ? " checked" : ""}><span>This shot starts a new vial</span></label>\n      <p class="tiny muted" style="margin:0 0 12px">Tick when the vial you were using ran dry. The ${esc(fmtAmount(u, d))} the tracker still shows in it is written off, one of your ${esc(r)} sealed vials is opened (mixed today), and this dose comes out of it.</p>`),
           "empty" === n &&

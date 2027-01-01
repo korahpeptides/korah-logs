@@ -1,13 +1,17 @@
-// Rest alert (b110, personal tracker only). The page can't run while the phone is locked, so when a rest
+// Rest alert (b110) and shot reminders (b114), personal tracker only. The page can't run while the phone is locked, so when a rest
 // starts it asks this Worker to send a push notification at the moment the rest ends.
 //   GET  /rest/key     the public key the phone needs to subscribe
 //   POST /rest/set     { sub, at, title, body, seq }   replaces this phone's timer
 //   POST /rest/cancel  { endpoint, seq }
+//   POST /rest/shots   { sub, seq, list: [[time, [shot ids], 1 for a second reminder], ...] }   replaces this phone's
+//                      shot reminders; an empty list ends them. Times and ids only: no names or doses are sent here.
 // Everything else is the static app (dist/personal), which Cloudflare serves before this code is reached.
 // The signing key is made on first use and never leaves the Durable Object, so there is no secret to set up.
 const HOSTS = /(^|\.)(push\.apple\.com|fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com)$/;
 const MAX_WAIT = 3600e3; // no rest is longer than an hour
 const MAX_PHONES = 50;
+const MAX_SHOT_PHONES = 20; // devices with shot reminders; a new one is refused rather than pushing an old one out
+const MAX_AHEAD = 20 * 864e5; // shot reminders reach 15 days ahead
 const enc = new TextEncoder();
 
 const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -80,7 +84,9 @@ export class RestTimers {
     return "t:" + b64(await crypto.subtle.digest("SHA-256", enc.encode(endpoint)));
   }
   async plan() {
-    const next = Math.min(...[...(await this.db.list({ prefix: "t:" })).values()].map((r) => r.at || Infinity));
+    const rests = [...(await this.db.list({ prefix: "t:" })).values()].map((r) => r.at || Infinity),
+      shots = [...(await this.db.list({ prefix: "s:" })).values()].map((r) => r.list.reduce((a, x) => Math.min(a, x[0]), Infinity)),
+      next = Math.min(...rests, ...shots);
     next < Infinity ? await this.db.setAlarm(next) : await this.db.deleteAlarm();
   }
   async fetch(req) {
@@ -90,7 +96,7 @@ export class RestTimers {
     let q;
     try {
       const raw = await req.text();
-      if (raw.length > 4000) return json({ error: "too big" }, 413);
+      if (raw.length > (url.pathname === "/rest/shots" ? 60000 : 4000)) return json({ error: "too big" }, 413);
       q = JSON.parse(raw);
     } catch (e) {
       return json({ error: "bad request" }, 400);
@@ -104,7 +110,7 @@ export class RestTimers {
       await this.plan();
       return json({ ok: true });
     }
-    if (url.pathname !== "/rest/set") return json({ error: "not found" }, 404);
+    if (url.pathname !== "/rest/set" && url.pathname !== "/rest/shots") return json({ error: "not found" }, 404);
     const now = Date.now(),
       at = Number(q.at);
     try {
@@ -113,6 +119,7 @@ export class RestTimers {
     } catch (e) {
       return json({ error: "bad subscription" }, 400);
     }
+    if (url.pathname === "/rest/shots") return this.setShots(q, seq, now, url.origin);
     if (!(at > now - 1000 && at < now + MAX_WAIT)) return json({ error: "bad time" }, 400);
     const id = await this.id(q.sub.endpoint),
       old = await this.db.get(id);
@@ -131,32 +138,69 @@ export class RestTimers {
     await this.plan();
     return json({ ok: true });
   }
+  async setShots(q, seq, now, site) {
+    const ok = (x) => Array.isArray(x) && Number.isFinite(x[0]) && x[0] < now + MAX_AHEAD && Array.isArray(x[1]) && x[1].length <= 60 && x[1].every((k) => typeof k === "string" && /^[\w|-]{1,60}$/.test(k));
+    if (!Array.isArray(q.list) || q.list.length > 400 || !q.list.every(ok)) return json({ error: "bad list" }, 400);
+    const id = "s" + (await this.id(q.sub.endpoint)).slice(1),
+      old = await this.db.get(id),
+      list = q.list.filter((x) => x[0] > now - 1000).map((x) => (x[2] ? [x[0], x[1], 1] : [x[0], x[1]]));
+    if (old && old.gone) {
+      await this.db.delete(id);
+      return json({ gone: true }, 410);
+    }
+    if (old && seq < old.seq) return json({ ok: true });
+    if (!list.length) await this.db.delete(id);
+    else {
+      if (!old) {
+        // phones whose reminders ran out long ago make room
+        const all = [...(await this.db.list({ prefix: "s:" }))];
+        for (const [k, r] of all) if (!r.list.length && r.seq < now - MAX_AHEAD) await this.db.delete(k);
+        if ((await this.db.list({ prefix: "s:" })).size >= MAX_SHOT_PHONES) return json({ error: "full" }, 429);
+      }
+      await this.db.put(id, { sub: { endpoint: q.sub.endpoint, keys: { p256dh: q.sub.keys.p256dh, auth: q.sub.keys.auth } }, seq, site, list });
+    }
+    await this.plan();
+    return json({ ok: true });
+  }
   async alarm() {
     const due = [...(await this.db.list({ prefix: "t:" }))].filter(([, r]) => r.at && r.at <= Date.now() + 50);
     for (const [id, r] of due) await this.db.put(id, { ...r, at: 0 });
-    await Promise.all(due.map(([id, r]) => this.send(id, r)));
+    const shots = [];
+    for (const [id, r] of await this.db.list({ prefix: "s:" })) {
+      const now = Date.now() + 50,
+        out = r.list.filter((x) => x[0] <= now);
+      if (!out.length) continue;
+      await this.db.put(id, { ...r, list: r.list.filter((x) => x[0] > now) });
+      // more than an hour late (the service was down): too old to be useful
+      for (const x of out) if (x[0] > now - 3600e3) shots.push([id, r, x]);
+    }
+    await Promise.all([
+      ...due.map(([id, r]) => this.send(id, r, { kind: "rest", title: r.title, body: r.body }, 60)),
+      // a phone that is off or out of reach gets its reminder up to four hours later
+      ...shots.map(([id, r, x]) => this.send(id, r, { kind: "shot", at: x[0], k: x[1], again: x[2] || 0 }, 14400)),
+    ]);
     await this.plan();
   }
-  async send(id, r) {
+  async send(id, r, msg, ttl) {
     const keys = await this.keys();
     for (let go = 0; go < 2; go++) {
       try {
         const res = await fetch(r.sub.endpoint, {
           method: "POST",
-          // TTL: if the phone has no signal for a minute, a late alert is worse than none
-          headers: { authorization: await vapid(keys, r.sub.endpoint, r.site), "content-encoding": "aes128gcm", "content-type": "application/octet-stream", ttl: "60", urgency: "high" },
-          body: await encrypt(r.sub, JSON.stringify({ kind: "rest", title: r.title, body: r.body })),
+          // TTL: if the phone has no signal for a minute, a late rest alert is worse than none
+          headers: { authorization: await vapid(keys, r.sub.endpoint, r.site), "content-encoding": "aes128gcm", "content-type": "application/octet-stream", ttl: String(ttl), urgency: "high" },
+          body: await encrypt(r.sub, JSON.stringify(msg)),
         });
         if (res.ok) return;
-        console.log("rest alert refused", res.status, (await res.text()).slice(0, 200));
+        console.log(msg.kind + " alert refused", res.status, (await res.text()).slice(0, 200));
         if (res.status === 404 || res.status === 410) {
           const now = await this.db.get(id);
-          if (now && now.seq === r.seq) await this.db.put(id, { ...now, gone: true });
+          if (now && now.seq === r.seq) await this.db.put(id, { ...now, gone: true, ...(now.list ? { list: [] } : {}) });
           return;
         }
         if (res.status < 500 && res.status !== 429) return;
       } catch (e) {
-        console.log("rest alert failed", String(e));
+        console.log(msg.kind + " alert failed", String(e));
       }
       await new Promise((ok) => setTimeout(ok, 1000));
     }

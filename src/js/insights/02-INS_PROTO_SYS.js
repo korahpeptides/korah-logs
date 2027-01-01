@@ -8,6 +8,7 @@ var INS_PROTO_SYS =
     "Rules for this review:",
     "- Adherence percentages, dose counts and week numbers are already calculated by the app. Use them exactly. Do not recalculate.",
     '- "shot_notes" are the person\'s own notes on their shots. Treat them as their symptom and effect reports.',
+    '- "daily_check_ins" are the person\'s own 1 to 5 scores, already averaged by the app. Use the averages exactly, and read each with what 1 and 5 mean for that question. Mention one that moved by about a point or more, and say which change in "around_changes" it lines up with, as timing and not as proof of cause. If it is missing, nothing was scored: leave it out.',
     '- "compound_guides_needed" lists compounds that have no saved write-up yet. Write one compound_guides entry for each, using its ref: what is typically reported at that stage and dose, and what to watch for. These are saved and reused for weeks, so keep them general to the compound, dose and stage, not to this week. Most research peptides have little human data: when that is so, say it in one clause and still give what is known from animal studies or common use, labelled as such. Never write "no information is available". If the list is empty, return an empty compound_guides.',
     "- Advice tied to this person's data belongs in the recommendations. If nothing logged could show whether a compound is working, a recommendation can name the one measurement that would.",
     "- Interactions: flag only real overlaps among the active compounds (same receptor or pathway, stacked side effects, effects on the lab values given). Do not invent interactions.",
@@ -348,6 +349,7 @@ async function insRunProtocol(start, end, id) {
         if (m.notes) o.notes = m.notes;
         return o;
       }),
+    daily_check_ins: ckForInsights(start, end),
     lab_snapshot: labSnap,
     latest_lab_draw:
       (

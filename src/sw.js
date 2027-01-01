@@ -92,25 +92,48 @@ self.addEventListener("fetch", (e) => {
   }
 });
 
-// Workout on the lock screen (b109): tapping it brings the app forward on the workout.
+// Tapping a notification brings the app forward: on the workout (b109) or on Today for a shot reminder (b114).
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
-  if (!e.notification.data || e.notification.data.open !== "workout") return;
+  const open = e.notification.data && e.notification.data.open;
+  if (open !== "workout" && open !== "today") return;
   e.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
-      if (!list.length) return self.clients.openWindow("./#workout");
-      list[0].postMessage({ open: "workout" });
+      if (!list.length) return self.clients.openWindow("./#" + open);
+      list[0].postMessage({ open });
       return list[0].focus();
     }),
   );
 });
 
-// Rest alert (b110): sent by worker-rest when a rest ends. iOS requires every push to show something.
+// Shot reminder (b114): the push names the shots by id only. What they are is looked up in the copy the page keeps on
+// this device (src/js/alerts/01-shotAlert.js). With no copy, or with names turned off, it just says a shot is due.
+async function shotText(m) {
+  const ids = Array.isArray(m.k) ? m.k : [];
+  if (ids[0] === "test") return ["Shot reminders are working", "This is what one looks like. Tapping it opens Today."];
+  if (!ids.length) return ["Open your tracker to keep shot reminders going", "They are set two weeks ahead, each time you open it."];
+  const late = m.again ? "Not logged yet: " : "",
+    plain = [late + (ids.length === 1 ? (late ? "one shot" : "A shot is due") : ids.length + (late ? " shots" : " shots are due")), "Tap to open your tracker."];
+  try {
+    const c = await (await (await caches.open("kl-shots")).match("./shots.json")).json(),
+      l = c.names ? ids.map((k) => c.lines[k]).filter(Boolean) : [];
+    if (!l.length) return plain;
+    if (ids.length === 1) return [late ? late + l[0][0] : l[0][0] + " is due", l[0][1]];
+    const more = ids.length - l.length;
+    return [plain[0], l.map((x) => x.join(", ")).join("\n") + (more ? "\nand " + more + " more" : "")];
+  } catch (x) {
+    return plain;
+  }
+}
+
+// Sent by worker-rest: a rest has ended (b110) or a shot is due (b114). iOS requires every push to show something.
 self.addEventListener("push", (e) => {
   let m = {};
   try {
     m = e.data.json();
   } catch (x) {}
+  if (m.kind === "shot")
+    return e.waitUntil(shotText(m).then(([title, body]) => self.registration.showNotification(title, { body, tag: "shot-" + (m.at || 0), data: { open: "today" } })));
   e.waitUntil(
     self.registration
       .getNotifications({ tag: "workout" })

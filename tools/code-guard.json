@@ -2,7 +2,7 @@
   "minPieceBytes": 300,
   "scripts": {
     "app": {
-      "minBytes": 246734,
+      "minBytes": 354401,
       "pieces": {
         "src/js/app/01-STORE_KEY.js": 8017,
         "src/js/app/02-SCHEDULE_TABLE.js": 10719,
@@ -23,7 +23,11 @@
         "src/js/app/17-compoundForm.js": 9155,
         "src/js/app/18-settingsView.js": 10471,
         "src/js/app/19-logOnDate.js": 6195,
-        "src/js/app/20-moreView.js": 6098
+        "src/js/app/20-moreView.js": 6098,
+        "src/js/app/21-chartMarks.js": 6253,
+        "src/js/app/22-levelCurve.js": 11713,
+        "src/js/app/23-vialLife.js": 3474,
+        "src/js/app/24-checkIn.js": 10812
       }
     },
     "labs": {
@@ -66,6 +70,12 @@
         "src/js/workouts/09-woHowTo.js": 1491,
         "src/js/workouts/10-woLock.js": 4005,
         "src/js/workouts/11-woAlert.js": 2946
+      }
+    },
+    "alerts": {
+      "minBytes": 13356,
+      "pieces": {
+        "src/js/alerts/01-shotAlert.js": 13356
       }
     }
   },
@@ -280,7 +290,6 @@
     "pwEyeIcon",
     "quickLog",
     "readingForm",
-    "recentPeak",
     "redrawPage",
     "relativeDay",
     "rememberSeen",
@@ -498,7 +507,71 @@
     "woAlertCancel",
     "woAlertTick",
     "woAlertHide",
-    "woClockFix"
+    "woClockFix",
+    "plannedOn",
+    "doseEvents",
+    "eventHtml",
+    "pickedEvents",
+    "markPicker",
+    "groupMarks",
+    "marksSvg",
+    "marksList",
+    "markPlace",
+    "markPlaces",
+    "sinceText",
+    "shotClock",
+    "plannedDoses",
+    "levelFrom",
+    "levelCurve",
+    "levelFacts",
+    "pathOf",
+    "levelMini",
+    "levelPanel",
+    "openLevelFull",
+    "drawLevelFull",
+    "mixedDaysFor",
+    "vialLife",
+    "lifeAge",
+    "lifeTag",
+    "lifeText",
+    "lifePill",
+    "lifeOfCompound",
+    "vialsToReplace",
+    "lifePanel",
+    "vialLateNote",
+    "ckItems",
+    "ckScore",
+    "ckSave",
+    "ckSeries",
+    "ckAverage",
+    "ckRows",
+    "ckPanel",
+    "checkinView",
+    "ckItemsForm",
+    "ckForInsights",
+    "metricRange",
+    "openFull",
+    "chartHover",
+    "openSeriesFull",
+    "shotRead",
+    "shotSub",
+    "shotAt",
+    "shotPlan",
+    "shotPost",
+    "shotSoon",
+    "shotSend",
+    "shotRecord",
+    "shotCache",
+    "shotForget",
+    "shotTurnOn",
+    "shotTurnOff",
+    "shotTest",
+    "shotStateText",
+    "shotPanel",
+    "shotClear",
+    "shotOpen",
+    "shotStart",
+    "shotHowTo"
   ],
   "_how": "Safety lock settings read by build.mjs. pieces: each file and the smallest size it may shrink to (90% of its size after b96). minBytes: the smallest the whole script may be (90% of current). If you deliberately remove a lot of code, lower these numbers in the same change. mustDefine: every top-level function the app has; if you delete or rename one on purpose, update this list in the same change."
 }

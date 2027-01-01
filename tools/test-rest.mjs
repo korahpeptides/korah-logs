@@ -36,4 +36,36 @@ const [, t, k] = o.headers.authorization.match(/^vapid t=(.+), k=(.+)$/), [h, c,
 check("signed for Apple with the app's key", k === key && cl.aud === "https://web.push.apple.com" && cl.sub === site && (await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, await crypto.subtle.importKey("raw", unb64(key), { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]), unb64(s), enc.encode(h + "." + c))));
 status = 410; await call("/rest/set", { sub, at: Date.now() + 5, seq: 8 }); await new Promise((r) => setTimeout(r, 10)); await make().alarm();
 check("a dead subscription is reported to the app", (await call("/rest/set", { sub, at: Date.now() + 5000, seq: 9 })).status === 410);
+// shot reminders (b114)
+m.clear(); sent = []; status = 201; alarm = null;
+const n0 = Date.now(), ids = ["p1|2027-01-06|am", "q2|2027-01-06|"], read = async (o) => {
+  const d = o.body, s = d.slice(0, 16), th = d.slice(21, 86);
+  const sh = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: await crypto.subtle.importKey("raw", th, { name: "ECDH", namedCurve: "P-256" }, false, []) }, phone.privateKey, 256));
+  const ikm = await hk(auth, sh, new Uint8Array([...enc.encode("WebPush: info\0"), ...pub, ...th]), 32);
+  const p = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: await hk(s, ikm, enc.encode("Content-Encoding: nonce\0"), 12) }, await crypto.subtle.importKey("raw", await hk(s, ikm, enc.encode("Content-Encoding: aes128gcm\0"), 16), "AES-GCM", false, ["decrypt"]), d.slice(86)));
+  return JSON.parse(new TextDecoder().decode(p.slice(0, -1)));
+};
+check("shots: another site can't set them", (await call("/rest/shots", { sub, seq: 1, list: [] }, "https://evil.test")).status === 403);
+check("shots: only real push services", (await call("/rest/shots", { sub: { ...sub, endpoint: "https://evil.test/x" }, seq: 1, list: [[n0 + 1000, ids]] })).status === 400);
+for (const [what, list] of [["names in place of ids", [[n0 + 1000, ["Retatrutide 2 mg"]]]], ["too far ahead", [[n0 + 30 * 864e5, ids]]], ["not a list", { a: 1 }], ["a bad time", [["soon", ids]]]])
+  check("shots: refuses " + what, (await call("/rest/shots", { sub, seq: 1, list })).status === 400);
+await call("/rest/shots", { sub, seq: 2, list: [[n0 + 5 * 864e5, ids], [n0 + 30, [ids[0]]], [n0 + 30, [ids[1]], 1]] });
+check("shots: the alarm is the earliest time, whatever the order", alarm === n0 + 30, alarm);
+await call("/rest/set", { sub, at: n0 + 20, seq: 3, title: "Rest is over", body: "x" });
+check("shots and a rest share the alarm", alarm === n0 + 20);
+await call("/rest/shots", { sub, seq: 1, list: [] }); check("shots: a late older list is ignored", [...m.keys()].filter((k) => k.startsWith("s:")).length === 1);
+await new Promise((r) => setTimeout(r, 40)); await make().alarm();
+const got = await Promise.all(sent.map(async ([, o]) => [await read(o), o.headers.ttl]));
+check("shots: each due time is sent once, with ids only, and the rest alert too", got.length === 3 && got.some(([x, l]) => x.kind === "rest" && l === "60") && got.some(([x, l]) => x.kind === "shot" && x.k[0] === ids[0] && !x.again && l === "14400") && got.some(([x]) => x.k && x.k[0] === ids[1] && x.again === 1), JSON.stringify(got));
+check("shots: the next one is five days on", alarm === n0 + 5 * 864e5);
+await call("/rest/shots", { sub, seq: 4, list: [[Date.now() + 3600e3, ids]] });
+const sk = [...m.keys()].find((k) => k.startsWith("s:"));
+m.set(sk, { ...m.get(sk), list: [[Date.now() - 2 * 3600e3, ids], [Date.now() + 9e5, ids]] }); sent = []; await make().alarm();
+check("shots: one more than an hour late is dropped, later ones stay", sent.length === 0 && m.get(sk).list.length === 1);
+status = 410; m.set(sk, { ...m.get(sk), list: [[Date.now() - 10, ids], [Date.now() + 9e5, ids]] }); await make().alarm();
+check("shots: a phone that turned them off is not tried again", m.get(sk).gone === true && alarm === null);
+check("shots: and the app is told, once", (await call("/rest/shots", { sub, seq: 9, list: [[Date.now() + 9e5, ids]] })).status === 410 && (await call("/rest/shots", { sub, seq: 10, list: [[Date.now() + 9e5, ids]] })).status === 200);
+await call("/rest/shots", { sub, seq: 11, list: [] }); check("shots: an empty list ends them", alarm === null && ![...m.keys()].some((k) => k.startsWith("s:")));
+for (let i = 0; i < 20; i++) await call("/rest/shots", { sub: { ...sub, endpoint: "https://web.push.apple.com/n" + i }, seq: i + 1, list: [[Date.now() + 9e5, ids]] });
+check("shots: a full service refuses a new phone and keeps the ones it has", (await call("/rest/shots", { sub, seq: 99, list: [[Date.now() + 9e5, ids]] })).status === 429 && [...m.keys()].filter((k) => k.startsWith("s:")).length === 20);
 console.log(bad ? bad + " FAILED" : "ALL PASSED"); process.exit(bad ? 1 : 0);

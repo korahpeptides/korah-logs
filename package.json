@@ -4,7 +4,7 @@
   "description": "Korah Logs peptide tracker: personal and community builds plus the Insights AI Worker",
   "scripts": {
     "build": "node build.mjs",
-    "test": "node build.mjs && python3 tools/test.py && python3 tools/test-charts.py && python3 tools/test-workouts.py && python3 tools/test-b113.py && node tools/test-worker.mjs && node tools/test-rest.mjs",
+    "test": "node build.mjs && python3 tools/test.py && python3 tools/test-charts.py && python3 tools/test-workouts.py && python3 tools/test-b113.py && python3 tools/test-b114.py && node tools/test-worker.mjs && node tools/test-rest.mjs",
     "deploy:personal": "wrangler deploy --config wrangler.personal.jsonc",
     "deploy:community": "wrangler deploy --config wrangler.community.jsonc",
     "deploy:ai": "wrangler deploy --config wrangler.ai.jsonc"

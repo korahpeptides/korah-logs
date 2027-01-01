@@ -208,3 +208,58 @@ html .railfoot { border-top: 0; font-size: 12px; }
   html .toast { bottom: calc(96px + env(safe-area-inset-bottom)); }
   html .modal .foot .btn { flex: 1; }
 }
+
+/* b114: level curves, marks on charts, check-in, vials to replace */
+html .lvrow { display: block; width: 100%; padding: 14px 20px 12px; border: 0; border-top: 1px solid var(--rule-soft); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+html #lv > .lvrow:first-child { border-top-color: transparent; }
+html .lvrow:hover { background: var(--surface-2); }
+html .lvrow > .spread { display: flex; justify-content: space-between; gap: 12px; }
+html .lvrow > .tiny { display: block; margin: 1px 0 6px; }
+html .lvmini { display: block; }
+html .lvnote { margin: 0; padding: 12px 20px 18px; border-top: 1px solid var(--rule-soft); }
+html .markpick { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--ink-2); }
+html .markpick select { flex: 1; max-width: 280px; min-width: 0; }
+html .pbody > .markpick { margin-bottom: 12px; }
+html .mfull { padding-top: max(14px, env(safe-area-inset-top)); padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+html .mfull-head h2 { min-width: 0; overflow-wrap: anywhere; }
+html .mfull-sum { font-size: 14px; text-align: right; }
+html .mfull-head .x { flex: none; }
+html .mfull-top:not(:empty) { padding-top: 12px; }
+html .mfull-chart { min-height: 200px; }
+html .mfull-foot { flex: 0 1 auto; max-height: 42%; overflow-y: auto; }
+html .mfull-foot p { margin: 8px 0 0; }
+html .mfull-foot .kv b { text-align: right; }
+html .mfull-foot .kv small { display: block; font-size: 13px; font-weight: 400; color: var(--ink-2); }
+html .mfull-since { font-size: 15px; line-height: 21px; }
+html .mfull-marks .lab-evlist { margin-top: 6px; }
+html .stk-n .pill, html .listrow .pill { margin-top: 4px; }
+html .liferow { padding: 12px 20px 16px; border-top: 1px solid var(--rule-soft); }
+html .lifebox h2 + .liferow { border-top: 0; padding-top: 4px; }
+html .liferow p { margin: 4px 0 10px; }
+html .ckbox .ckrows { padding-bottom: 10px; }
+html .ckrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 20px; }
+html .ckname { min-width: 0; font-size: 15px; line-height: 19px; overflow-wrap: anywhere; }
+html .ckname small { display: block; font-size: 12.5px; line-height: 16px; color: var(--ink-3); }
+html .ckdots { display: flex; flex: none; margin-right: -4px; }
+html .ckdots button { width: 42px; height: 44px; padding: 0; border: 0; background: none; color: var(--ink-2); font: 500 15px/1 inherit; font-family: inherit; display: grid; place-items: center; cursor: pointer; position: relative; z-index: 0; }
+html .ckdots button::before { content: ""; position: absolute; z-index: -1; width: 34px; height: 34px; border-radius: 50%; background: var(--raise); }
+html .ckdots button[aria-pressed="true"] { color: var(--on); font-weight: 600; }
+html .ckdots button[aria-pressed="true"]::before { background: var(--signal); }
+html .ckdone { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 20px 16px; }
+html .ckdone p { margin: 0; font-size: 14px; color: var(--ink-2); display: flex; flex-wrap: wrap; gap: 2px 14px; }
+html .ckdone b { color: var(--ink); }
+html .ckdone .btn { flex: none; }
+html #ck-date { width: auto; font-size: 15px; }
+html .ckedit { display: grid; grid-template-columns: 1fr 1fr 44px; gap: 6px; margin-bottom: 14px; }
+html .ckedit .ce-n { grid-column: 1 / 3; }
+html .ckedit .ce-lo { grid-column: 1; }
+html .ckedit .ce-hi { grid-column: 2; }
+html .cktable .linkbtn { white-space: nowrap; }
+html .cktable th, html .cktable td { padding-left: 10px; padding-right: 10px; }
+html .cktable th:first-child, html .cktable td:first-child { padding-left: 20px; }
+@media (max-width: 600px) {
+  html .stk .listrow { flex-wrap: wrap; }
+  html .stk .listrow > span:nth-child(2) { flex: 1; min-width: 0; }
+  html .stk .listrow > span:nth-child(3) { order: 1; flex: 1 0 100%; margin-left: 0; }
+}
+html .stk .listrow .pill { display: table; }

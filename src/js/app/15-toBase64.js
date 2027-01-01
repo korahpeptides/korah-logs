@@ -247,7 +247,8 @@ async function syncNow(e) {
     ((syncState = { status: "ok", msg: "", at: Date.now(), kb: Math.round(res.sz / 1024) }),
       e || toast("Synced."),
       contentSignature(appData) !== g ? redrawPage(1) : showSyncStatus(),
-      behind && syncSoon());
+      behind && syncSoon(),
+      COMMUNITY || shotSoon()); // b114: now other devices can be told too
   } catch (t) {
     /passphrase does not open/.test(t.message || "") && dropPassphrase() && (t = new Error(t.message + " The one saved on this device was kept."));
     // b87: after an email change Firebase ends the old session; say so plainly.

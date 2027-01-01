@@ -46,6 +46,7 @@ function saveData() {
     (saveTimer = setTimeout(async () => {
       try {
         (stampChanges(), await store.set(JSON.stringify(appData)), syncSoon());
+        COMMUNITY || shotSoon(!0); // b114: the shot reminders follow every change
       } catch (e) {
         saveErrorShown || ((saveErrorShown = !0), toast("Could not save. Export a backup from Settings."));
       }
@@ -71,6 +72,8 @@ function emptyData() {
     workouts: [],
     woRoutines: [],
     woExercises: [],
+    checkins: [],
+    alerts: [],
     _del: {},
     settings: {
       barrel: 100,
@@ -79,6 +82,12 @@ function emptyData() {
       clock: "12",
       trackWeight: !1,
       name: "",
+      mixedDays: 28, // b114: days a mixed vial is good for, 0 = no limit
+      checkin: !0, // b114: daily check-in on Today
+      ckItems: null,
+      shotTime: "09:00", // b114: shot reminders, for shots with no time set
+      shotAgain: 0,
+      shotNames: !0,
       _m: 0,
       sync: { enabled: !1, config: "", email: "", auto: !0 },
       labelDefaults: {
